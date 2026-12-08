@@ -1,0 +1,9 @@
+{
+  "appId": "ve.gob.corpoelec.iam.medidores",
+  "appName": "Medidores IAM",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}

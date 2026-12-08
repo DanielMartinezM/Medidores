@@ -1,0 +1,2533 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Gestión de Medidores IAM - CORPOELEC</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #0d47a1;
+      --primary-light: #e3f2fd;
+      --primary-dark: #002171;
+      --accent: #d32f2f;
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --text: #1c2430;
+      --text-muted: #5f6c7b;
+      --border: #dde3ea;
+      --success: #1b5e20;
+      --success-bg: #e8f5e9;
+      --warn: #e65100;
+      --warn-bg: #fff3e0;
+      --info: #01579b;
+      --info-bg: #e1f5fe;
+      --danger: #b71c1c;
+      --danger-bg: #ffebee;
+      --discard: #37474f;
+      --discard-bg: #eceff1;
+      --wa: #1b8a42;
+      --radius: 12px;
+      --shadow: 0 2px 8px rgba(13, 71, 161, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 86px; -webkit-tap-highlight-color: transparent; }
+
+    .app-bar {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.16);
+    }
+    .app-bar-title h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.2px; }
+    .app-bar-title p { font-size: 0.72rem; opacity: 0.9; margin-top: 2px; }
+    .tech-badge {
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.32);
+      border-radius: 20px;
+      padding: 6px 11px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card-header h2 {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 680px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+    .kpi-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+    .kpi-box:active { transform: scale(0.97); }
+    .kpi-val { font-size: 1.25rem; font-weight: 700; color: var(--primary); }
+    .kpi-lbl { font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; margin-top: 2px; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(13,71,161,0.1);
+    }
+    input.invalid { border-color: var(--danger); background: #fff8f8; }
+    .hint { font-size: 0.72rem; color: var(--text-muted); }
+    .error-msg { font-size: 0.73rem; color: var(--danger); font-weight: 500; display: none; }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-wa { background: var(--wa); color: #fff; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
+    .btn-ghost { background: var(--primary-light); color: var(--primary); }
+    .btn-danger-ghost { background: var(--danger-bg); color: var(--danger); border: 1px solid #ffcdd2; }
+    .btn-sm { padding: 6px 10px; font-size: 0.76rem; }
+    .btn-xs { padding: 4px 8px; font-size: 0.72rem; border-radius: 6px; }
+    .btn-block { width: 100%; }
+
+    .scan-zone {
+      border: 2px dashed #90caf9;
+      background: #f8fbff;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .scan-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+    .preview-box {
+      margin-top: 12px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .preview-box img {
+      max-height: 210px;
+      max-width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      object-fit: contain;
+      background: #000;
+    }
+    .ocr-status {
+      font-size: 0.8rem;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--info-bg);
+      color: var(--info);
+      display: none;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    #liveCameraWrap {
+      display: none;
+      margin-top: 12px;
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #000;
+    }
+    #liveVideo { width: 100%; max-height: 280px; object-fit: cover; display: block; }
+    .scan-laser {
+      position: absolute;
+      top: 50%;
+      left: 8%;
+      right: 8%;
+      height: 2px;
+      background: #ff1744;
+      box-shadow: 0 0 8px #ff1744;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 14px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .st-disponible { background: var(--info-bg); color: var(--info); }
+    .st-instalado { background: var(--success-bg); color: var(--success); }
+    .st-desinstalado { background: var(--warn-bg); color: var(--warn); }
+    .st-averiado { background: var(--danger-bg); color: var(--danger); }
+    .st-descartado { background: var(--discard-bg); color: var(--discard); border: 1px solid #b0bec5; }
+
+    .filter-panel {
+      background: #f8fafd;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .filter-row {
+      display: grid;
+      grid-template-columns: 2fr 1.2fr 1fr;
+      gap: 8px;
+    }
+    .date-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+    @media (max-width: 680px) {
+      .filter-row, .date-row { grid-template-columns: 1fr; }
+    }
+    .export-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .meter-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fff;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      transition: box-shadow 0.15s;
+    }
+    .meter-thumb {
+      width: 64px;
+      height: 64px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #eceff1;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      color: #607d8b;
+    }
+    .meter-body { flex: 1; min-width: 0; }
+    .meter-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .meter-serial { font-weight: 700; font-size: 0.98rem; color: var(--primary-dark); }
+    .meter-meta { font-size: 0.8rem; color: var(--text-muted); margin-top: 3px; line-height: 1.45; }
+    .meter-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+
+    .log-card {
+      border-left: 4px solid var(--primary);
+      background: #fff;
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.83rem;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .log-check {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .timeline { position: relative; padding-left: 20px; border-left: 2px solid var(--primary-light); margin: 10px 0; }
+    .tl-event { position: relative; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px dashed var(--border); }
+    .tl-dot {
+      position: absolute;
+      left: -26px;
+      top: 3px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+    .tl-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tl-time { font-size: 0.74rem; color: var(--text-muted); font-weight: 600; }
+    .tl-title { font-size: 0.88rem; font-weight: 700; margin: 2px 0; }
+    .tl-desc { font-size: 0.8rem; color: var(--text); line-height: 1.4; }
+    .tl-photo { max-height: 110px; border-radius: 6px; margin-top: 6px; border: 1px solid var(--border); cursor: pointer; }
+
+    .alert-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      margin-bottom: 12px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      line-height: 1.4;
+    }
+    .alert-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #ffcc80; }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #ef9a9a; }
+    .alert-info { background: var(--info-bg); color: var(--info); border: 1px solid #81d4fa; }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 0;
+      z-index: 60;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+    }
+    .nav-item {
+      border: none;
+      background: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 600;
+      gap: 2px;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+    .nav-item .nav-ico { font-size: 1.2rem; line-height: 1.1; }
+    .nav-item.active { color: var(--primary); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.68);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 580px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 18px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.28);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+    .modal-header h3 { font-size: 1rem; color: var(--primary); }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; max-height: 240px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    th, td { padding: 7px 9px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: #f1f5f9; font-weight: 700; position: sticky; top: 0; }
+
+    .toast {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 24px;
+      font-size: 0.83rem;
+      z-index: 200;
+      display: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+      max-width: 92%;
+      text-align: center;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    @media print {
+      .app-bar, .bottom-nav, .filter-panel, .btn, .modal-backdrop, .log-check { display: none !important; }
+      body { background: #fff; padding: 0; }
+      .card { box-shadow: none; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="app-bar">
+    <div class="app-bar-title">
+      <h1>Gestión de Medidores IAM</h1>
+      <p>CORPOELEC • Comercialización Tucupita</p>
+    </div>
+    <div class="tech-badge" id="btnHeaderTech" title="Configurar técnico activo">
+      <span>🪪</span>
+      <span id="headerTechLabel">Sin identificar</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpi-grid">
+      <div class="kpi-box" data-kpi-status="">
+        <div class="kpi-val" id="kpiTotal">0</div>
+        <div class="kpi-lbl">Total</div>
+      </div>
+      <div class="kpi-box" data-kpi-status="Disponible">
+        <div class="kpi-val" style="color:var(--info);" id="kpiDisp">0</div>
+        <div class="kpi-lbl">Disponibles</div>
+      </div>
+      <div class="kpi-box" data-kpi-status="Instalado">
+        <div class="kpi-val" style="color:var(--success);" id="kpiInst">0</div>
+        <div class="kpi-lbl">Instalados</div>
+      </div>
+      <div class="kpi-box" data-kpi-status="Desinstalado">
+        <div class="kpi-val" style="color:var(--warn);" id="kpiDesinst">0</div>
+        <div class="kpi-lbl">Desinstalados</div>
+      </div>
+      <div class="kpi-box" data-kpi-status="Descartado en Depósito">
+        <div class="kpi-val" style="color:var(--discard);" id="kpiDesc">0</div>
+        <div class="kpi-lbl">Descartados</div>
+      </div>
+    </section>
+
+    <section id="view-scan" class="view active">
+      <div class="card">
+        <div class="card-header">
+          <h2>📷 Captura y Extracción de Medidor</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnResetForm">↻ Limpiar</button>
+        </div>
+
+        <div class="scan-zone">
+          <p style="font-size:0.86rem; font-weight:600; color:var(--primary);">Toma una fotografía frontal o escanea el código de barras del serial</p>
+          <p class="hint">Si el serial ya existe en el inventario, autorrellena toda su ficha técnica al instante</p>
+
+          <div class="scan-actions">
+            <label class="btn btn-primary" style="cursor:pointer;">
+              📸 Foto / Galería + OCR
+              <input type="file" id="meterPhotoInput" accept="image/*" capture="environment" style="display:none;" />
+            </label>
+            <button type="button" class="btn btn-outline" id="btnToggleLive">
+              🔍 Lector Código Barras
+            </button>
+          </div>
+
+          <div id="liveCameraWrap">
+            <video id="liveVideo" autoplay playsinline></video>
+            <div class="scan-laser"></div>
+            <div style="padding:8px; background:#111; color:#fff; font-size:0.78rem; display:flex; justify-content:space-between; align-items:center;">
+              <span>Apunta al código de barras del medidor...</span>
+              <button type="button" class="btn btn-accent btn-sm" id="btnStopLive">Cerrar</button>
+            </div>
+          </div>
+
+          <div class="preview-box" id="previewBox">
+            <img id="photoPreview" alt="Vista previa del medidor" />
+            <div class="ocr-status" id="ocrStatus">
+              <span>⏳</span>
+              <span id="ocrStatusText">Procesando imagen...</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="existingMeterAlert" class="alert-box alert-info" style="display:none;">
+          <span>ℹ️</span>
+          <div id="existingMeterMsg"></div>
+        </div>
+
+        <form id="meterForm">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="serial">Serial del Medidor *</label>
+              <input type="text" id="serial" required placeholder="Ej: 712223GCE / 15400023" />
+            </div>
+
+            <div class="form-group">
+              <label for="marca">Marca *</label>
+              <input type="text" id="marca" required placeholder="Genérgica, JANZ, Elster, Itron..." />
+            </div>
+
+            <div class="form-group">
+              <label for="modelo">Modelo</label>
+              <input type="text" id="modelo" placeholder="Ej: GCE-240, D111R2, A200" />
+            </div>
+
+            <div class="form-group">
+              <label for="fases">Sistema / Fases</label>
+              <select id="fases">
+                <option value="1 Fase 3 Hilos">1 Fase 3 Hilos (Bifásico 120/240V - 120/208V)</option>
+                <option value="1 Fase 2 Hilos">1 Fase 2 Hilos (Monofásico 120V)</option>
+                <option value="3 Fases 4 Hilos">3 Fases 4 Hilos (Trifásico)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="voltaje">Tensión Nominal</label>
+              <input type="text" id="voltaje" placeholder="Ej: 240V / 2x120/208V" />
+            </div>
+
+            <div class="form-group">
+              <label for="amperaje">Corriente Base (Máx)</label>
+              <input type="text" id="amperaje" placeholder="Ej: 15(100)A / 10(80)A" />
+            </div>
+
+            <div class="form-group">
+              <label for="constante">Constante / Año</label>
+              <input type="text" id="constante" placeholder="Ej: 800 imp/kWh • Año 2011" />
+            </div>
+
+            <div class="form-group">
+              <label for="homologacion">Homologación / SENCAMER</label>
+              <input type="text" id="homologacion" placeholder="Ej: AM-LE-SV-03/11-0008" />
+            </div>
+
+            <div class="form-group">
+              <label for="lectura">Lectura Actual (kWh) *</label>
+              <input type="number" id="lectura" required min="0" step="0.01" placeholder="Ej: 00016" />
+              <span class="hint">Verifica los dígitos visibles en el display de la foto.</span>
+            </div>
+
+            <div class="form-group">
+              <label for="estatus">Estatus del Movimiento *</label>
+              <select id="estatus" required>
+                <option value="Disponible">Disponible (Almacén IAM)</option>
+                <option value="Instalado">Instalado (En Servicio)</option>
+                <option value="Desinstalado">Desinstalado (Retirado Apto)</option>
+                <option value="Averiado / Pantalla Dañada">Averiado / Pantalla Dañada</option>
+                <option value="Descartado en Depósito">Descartado en Depósito (Baja)</option>
+              </select>
+            </div>
+
+            <div class="form-group full" id="faultReasonGroup" style="display:none;">
+              <label for="motivoFalla">Motivo de Avería / Daño *</label>
+              <select id="motivoFalla">
+                <option value="Pantalla LCD ilegible / sin dígitos">Pantalla LCD ilegible / sin dígitos</option>
+                <option value="Carcasa rota o quemada por sobrecarga">Carcasa rota o quemada por sobrecarga</option>
+                <option value="Bornera sulfatada o fundida">Bornera sulfatada o fundida</option>
+                <option value="Error interno de medición / no registra">Error interno de medición / no registra</option>
+                <option value="Sellos violentados / intervención">Sellos violentados / intervención</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="cuentaContrato">Cuenta Contrato CORPOELEC</label>
+              <input type="text" id="cuentaContrato" placeholder="10000XXXXXXX o KXXXXXXXXXX.X" />
+              <span class="error-msg" id="contractError">Formato inválido. Use 10000XXXXXXX (12 dígitos) o KXXXXXXXXXX.X</span>
+            </div>
+
+            <div class="form-group">
+              <label for="suscriptor">Nombre / Razón Social Suscriptor</label>
+              <input type="text" id="suscriptor" placeholder="Ej: Juan Pérez / Comercio C.A." />
+            </div>
+
+            <div class="form-group full">
+              <label for="direccion">Dirección / Sector / Ruta</label>
+              <input type="text" id="direccion" placeholder="Ej: Calle Bolívar, Tucupita - Ruta 03" />
+            </div>
+
+            <div class="form-group full">
+              <label for="observaciones">Observaciones Técnicas / N° de Aviso</label>
+              <textarea id="observaciones" rows="2" placeholder="Ej: N° Aviso 220001234567, acometida concéntrica verificada..."></textarea>
+            </div>
+          </div>
+
+          <div style="margin-top:14px;">
+            <button type="submit" class="btn btn-primary btn-block" id="btnSaveMeter">
+              💾 Guardar Registro y Bitácora
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="view-inventory" class="view">
+      <div class="card">
+        <div class="card-header">
+          <h2>📦 Inventario de Medidores</h2>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost btn-sm" id="btnDownloadTemplateInv">⬇ Plantilla Excel</button>
+            <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+              ⬆ Importar Excel / CSV
+              <input type="file" id="excelInputInv" accept=".xlsx,.xls,.csv" style="display:none;" />
+            </label>
+          </div>
+        </div>
+
+        <div class="filter-panel">
+          <div class="filter-row">
+            <input type="search" id="invSearch" placeholder="Buscar serial, marca, contrato, suscriptor..." />
+            <select id="invStatusFilter">
+              <option value="">Todos los estatus</option>
+              <option value="Disponible">Disponible</option>
+              <option value="Instalado">Instalado</option>
+              <option value="Desinstalado">Desinstalado (Reutilizable)</option>
+              <option value="Averiado / Pantalla Dañada">Averiado / Pantalla Dañada</option>
+              <option value="Descartado en Depósito">Descartado en Depósito</option>
+            </select>
+            <select id="invDatePreset">
+              <option value="all">Todas las fechas</option>
+              <option value="today">Hoy</option>
+              <option value="7days">Últimos 7 días</option>
+              <option value="month">Este mes</option>
+              <option value="custom">Rango personalizado</option>
+            </select>
+          </div>
+
+          <div class="date-row">
+            <div>
+              <label style="font-size:0.7rem;">Desde:</label>
+              <input type="date" id="invDateFrom" />
+            </div>
+            <div>
+              <label style="font-size:0.7rem;">Hasta:</label>
+              <input type="date" id="invDateTo" />
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnClearInvDates">Limpiar fechas</button>
+          </div>
+
+          <div class="export-bar">
+            <span style="font-size:0.78rem; font-weight:600; color:var(--text-muted);" id="invCountLabel">0 medidores mostrados</span>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-wa btn-sm" id="btnWaInv">📲 WhatsApp</button>
+              <button type="button" class="btn btn-success btn-sm" id="btnCsvInv">📊 CSV / Excel</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btnPdfInv">🖨 PDF</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="inventoryList"></div>
+      </div>
+    </section>
+
+    <section id="view-logs" class="view">
+      <div class="card">
+        <div class="card-header">
+          <h2>🕒 Bitácora Global de Movimientos</h2>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-danger-ghost btn-sm" id="btnToggleLogSelect">☑️ Seleccionar movimientos</button>
+            <button type="button" class="btn btn-accent btn-sm" id="btnDeleteSelectedLogs" style="display:none;">🗑️ Eliminar marcados (<span id="selectedLogsCount">0</span>)</button>
+          </div>
+        </div>
+
+        <div class="filter-panel">
+          <div class="filter-row">
+            <input type="search" id="logSearch" placeholder="Filtrar por serial, contrato, técnico..." />
+            <select id="logStatusFilter">
+              <option value="">Todos los movimientos</option>
+              <option value="Disponible">Disponible</option>
+              <option value="Instalado">Instalado</option>
+              <option value="Desinstalado">Desinstalado</option>
+              <option value="Averiado / Pantalla Dañada">Averiado / Pantalla Dañada</option>
+              <option value="Descartado en Depósito">Descartado en Depósito</option>
+            </select>
+            <select id="logDatePreset">
+              <option value="all">Todas las fechas</option>
+              <option value="today">Hoy</option>
+              <option value="7days">Últimos 7 días</option>
+              <option value="month">Este mes</option>
+              <option value="custom">Rango personalizado</option>
+            </select>
+          </div>
+
+          <div class="date-row">
+            <div>
+              <label style="font-size:0.7rem;">Desde:</label>
+              <input type="date" id="logDateFrom" />
+            </div>
+            <div>
+              <label style="font-size:0.7rem;">Hasta:</label>
+              <input type="date" id="logDateTo" />
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnClearLogDates">Limpiar fechas</button>
+          </div>
+
+          <div class="export-bar">
+            <span style="font-size:0.78rem; font-weight:600; color:var(--text-muted);" id="logCountLabel">0 eventos mostrados</span>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-wa btn-sm" id="btnWaLogs">📲 WhatsApp</button>
+              <button type="button" class="btn btn-success btn-sm" id="btnCsvLogs">📊 CSV / Excel</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btnPdfLogs">🖨 PDF</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="globalLogsList"></div>
+      </div>
+    </section>
+
+    <section id="view-config" class="view">
+      <div class="card">
+        <div class="card-header">
+          <h2>⚙️ Datos, Carga Masiva y Seguridad</h2>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <button type="button" class="btn btn-outline" id="btnConfigTech">🪪 Configurar Técnico Responsable y PIN</button>
+          <button type="button" class="btn btn-ghost" id="btnDownloadTemplateCfg">⬇ Descargar Plantilla Excel de Inventario (.xlsx)</button>
+
+          <label class="btn btn-primary" style="cursor:pointer;">
+            ⬆ Importar Lote desde Excel / CSV
+            <input type="file" id="excelInputCfg" accept=".xlsx,.xls,.csv" style="display:none;" />
+          </label>
+
+          <button type="button" class="btn btn-success" id="btnExportJson">💾 Exportar Respaldo Completo (JSON con Fotos)</button>
+
+          <label class="btn btn-outline" style="cursor:pointer;">
+            📂 Restaurar Respaldo (JSON)
+            <input type="file" id="jsonInputCfg" accept=".json" style="display:none;" />
+          </label>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:6px 0;" />
+
+          <button type="button" class="btn btn-accent" id="btnClearAll">🗑️ Borrar Toda la Base de Datos Local (Requiere PIN)</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button type="button" class="nav-item active" data-target="view-scan">
+      <span class="nav-ico">📷</span>
+      <span>Escanear</span>
+    </button>
+    <button type="button" class="nav-item" data-target="view-inventory">
+      <span class="nav-ico">📦</span>
+      <span>Inventario</span>
+    </button>
+    <button type="button" class="nav-item" data-target="view-logs">
+      <span class="nav-ico">🕒</span>
+      <span>Bitácora</span>
+    </button>
+    <button type="button" class="nav-item" data-target="view-config">
+      <span class="nav-ico">⚙️</span>
+      <span>Ajustes</span>
+    </button>
+  </nav>
+
+  <!-- MODAL 1: IDENTIFICACIÓN DEL TÉCNICO (OBLIGATORIO AL INICIAR SIN PERFIL) -->
+  <div class="modal-backdrop" id="techModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>🪪 Identificación del Técnico IAM</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnCloseTechModal" style="display:none;">✕</button>
+      </div>
+      <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">
+        Configura tu perfil de técnico responsable antes de operar. Estos datos quedarán auditados en cada registro.
+      </p>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label for="techName">Nombre y Apellido *</label>
+          <input type="text" id="techName" placeholder="Ingresa tu nombre y apellido" autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label for="techPersonalId">N° de Personal (6 dígitos) *</label>
+          <input type="tel" id="techPersonalId" maxlength="6" placeholder="Ej: 123456" autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label for="techPin">PIN de Seguridad (4 dígitos) *</label>
+          <input type="password" id="techPin" maxlength="4" inputmode="numeric" placeholder="****" autocomplete="new-password" />
+        </div>
+      </div>
+      <div style="margin-top:14px;">
+        <button type="button" class="btn btn-primary btn-block" id="btnSaveTechProfile">Guardar Identificación e Ingresar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: FICHA Y CAMBIO DE ESTATUS -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="detailModalTitle">Ficha del Medidor</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnCloseDetailModal">✕</button>
+      </div>
+      <div id="detailModalBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: COMPARTIR POR WHATSAPP -->
+  <div class="modal-backdrop" id="waModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>📲 Compartir Reporte por WhatsApp</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnCloseWaModal">✕</button>
+      </div>
+      <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">
+        Vista previa del mensaje formateado con los filtros activos:
+      </p>
+      <textarea id="waPreviewText" rows="10" style="font-size:0.8rem; background:#f8fafc;"></textarea>
+      <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-wa" style="flex:1;" id="btnSendWaText">Enviar Texto por WhatsApp</button>
+        <button type="button" class="btn btn-outline" style="flex:1;" id="btnShareWaCsv">Adjuntar Archivo (.CSV)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: IMPORTACIÓN MASIVA DESDE EXCEL -->
+  <div class="modal-backdrop" id="excelModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>📊 Vista Previa de Carga Masiva (Excel / CSV)</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnCloseExcelModal">✕</button>
+      </div>
+      <div id="excelSummaryBanner" class="alert-box alert-info"></div>
+
+      <div class="form-group" style="margin-bottom:10px;">
+        <label for="excelImportMode">Comportamiento ante seriales ya existentes en el teléfono:</label>
+        <select id="excelImportMode">
+          <option value="upsert">Actualizar datos técnicos y conservar historial previo (Recomendado)</option>
+          <option value="skip">Omitir existentes (Cargar únicamente seriales nuevos)</option>
+        </select>
+      </div>
+
+      <div class="table-wrap" id="excelPreviewTableWrap"></div>
+
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button type="button" class="btn btn-ghost" style="flex:1;" id="btnCancelExcelModal">Cancelar</button>
+        <button type="button" class="btn btn-primary" style="flex:2;" id="btnConfirmExcel">Confirmar Importación</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: VERIFICACIÓN DE PIN PARA ELIMINAR MOVIMIENTOS DE ESTATUS -->
+  <div class="modal-backdrop" id="pinConfirmModal">
+    <div class="modal" style="max-width:400px;">
+      <div class="modal-header">
+        <h3>🔐 Confirmar Eliminación</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnClosePinModal">✕</button>
+      </div>
+      <p id="pinConfirmDesc" style="font-size:0.83rem; color:var(--text); margin-bottom:12px; line-height:1.45;"></p>
+      <div class="form-group">
+        <label for="confirmPinInput">Ingresa tu PIN de Seguridad (4 dígitos) *</label>
+        <input type="password" id="confirmPinInput" maxlength="4" inputmode="numeric" placeholder="****" autocomplete="off" />
+      </div>
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button type="button" class="btn btn-ghost" style="flex:1;" id="btnCancelPinModal">Cancelar</button>
+        <button type="button" class="btn btn-accent" style="flex:1;" id="btnExecutePinAction">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const DB_NAME = 'CORPOELEC_IAM_Medidores_DB';
+      const DB_VERSION = 1;
+      let db = null;
+      let currentPhotoDataUrl = '';
+      let liveStream = null;
+      let barcodeInterval = null;
+      let currentWaContext = 'inventory';
+      let parsedExcelRows = [];
+      let logSelectionMode = false;
+      let selectedLogIds = new Set();
+      let pendingPinCallback = null;
+
+      // =========================================================================
+      // 1. BASE DE DATOS LOCAL (IndexedDB)
+      // =========================================================================
+      function initDB() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const database = e.target.result;
+            if (!database.objectStoreNames.contains('medidores')) {
+              database.createObjectStore('medidores', { keyPath: 'serial' });
+            }
+            if (!database.objectStoreNames.contains('historial_estatus')) {
+              const logStore = database.createObjectStore('historial_estatus', { keyPath: 'id_evento', autoIncrement: true });
+              logStore.createIndex('serial_medidor', 'serial_medidor', { unique: false });
+            }
+          };
+          req.onsuccess = (e) => {
+            db = e.target.result;
+            resolve(db);
+          };
+          req.onerror = (e) => reject(e.target.error);
+        });
+      }
+
+      function dbGetAll(storeName) {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function dbGet(storeName, key) {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function dbPut(storeName, value) {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readwrite');
+          const req = tx.objectStore(storeName).put(value);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function dbAdd(storeName, value) {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readwrite');
+          const req = tx.objectStore(storeName).add(value);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function dbDelete(storeName, key) {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, 'readwrite');
+          const req = tx.objectStore(storeName).delete(key);
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      // =========================================================================
+      // 2. INICIALIZACIÓN Y PERFIL DEL TÉCNICO (SIN VALORES POR DEFECTO)
+      // =========================================================================
+      function checkTechProfile() {
+        let profile = null;
+        try {
+          profile = JSON.parse(localStorage.getItem('iam_tech_profile') || 'null');
+        } catch (e) {
+          profile = null;
+        }
+
+        const closeBtn = document.getElementById('btnCloseTechModal');
+        if (!profile || !profile.name || !profile.personalId || !profile.pin) {
+          document.getElementById('techName').value = '';
+          document.getElementById('techPersonalId').value = '';
+          document.getElementById('techPin').value = '';
+          closeBtn.style.display = 'none';
+          document.getElementById('techModal').classList.add('open');
+        } else {
+          document.getElementById('headerTechLabel').textContent = `${profile.name} (${profile.personalId})`;
+          document.getElementById('techName').value = profile.name;
+          document.getElementById('techPersonalId').value = profile.personalId;
+          document.getElementById('techPin').value = profile.pin;
+          closeBtn.style.display = 'inline-flex';
+        }
+      }
+
+      function openTechModal() {
+        checkTechProfile();
+        document.getElementById('techModal').classList.add('open');
+      }
+
+      function saveTechProfile() {
+        const name = document.getElementById('techName').value.trim();
+        const personalId = document.getElementById('techPersonalId').value.trim();
+        const pin = document.getElementById('techPin').value.trim();
+
+        if (!name) {
+          showToast('Ingresa tu nombre y apellido.');
+          return;
+        }
+        if (!/^\d{6}$/.test(personalId)) {
+          showToast('El N° de Personal debe tener exactamente 6 dígitos.');
+          return;
+        }
+        if (!/^\d{4}$/.test(pin)) {
+          showToast('El PIN de Seguridad debe tener exactamente 4 dígitos.');
+          return;
+        }
+
+        localStorage.setItem('iam_tech_profile', JSON.stringify({ name, personalId, pin }));
+        document.getElementById('headerTechLabel').textContent = `${name} (${personalId})`;
+        document.getElementById('btnCloseTechModal').style.display = 'inline-flex';
+        closeModal('techModal');
+        showToast('Técnico identificado correctamente.');
+      }
+
+      function getTechLabel() {
+        try {
+          const p = JSON.parse(localStorage.getItem('iam_tech_profile') || 'null');
+          return p && p.name ? `${p.name} (ID: ${p.personalId})` : 'Técnico IAM';
+        } catch (e) {
+          return 'Técnico IAM';
+        }
+      }
+
+      function requestPinVerification(description, callback) {
+        document.getElementById('pinConfirmDesc').innerHTML = description;
+        document.getElementById('confirmPinInput').value = '';
+        pendingPinCallback = callback;
+        document.getElementById('pinConfirmModal').classList.add('open');
+        setTimeout(() => document.getElementById('confirmPinInput').focus(), 100);
+      }
+
+      async function executeVerifiedPinAction() {
+        let profile = null;
+        try {
+          profile = JSON.parse(localStorage.getItem('iam_tech_profile') || 'null');
+        } catch (e) {
+          profile = null;
+        }
+        const entered = document.getElementById('confirmPinInput').value.trim();
+        if (!profile || entered !== profile.pin) {
+          showToast('PIN incorrecto. Operación cancelada.');
+          return;
+        }
+        closeModal('pinConfirmModal');
+        if (typeof pendingPinCallback === 'function') {
+          const fn = pendingPinCallback;
+          pendingPinCallback = null;
+          await fn();
+        }
+      }
+
+      async function seedInitialMetersIfEmpty() {
+        const existing = await dbGetAll('medidores');
+        if (existing.length > 0) return;
+
+        const nowISO = new Date().toISOString();
+        const samples = [
+          {
+            serial: '712223GCE',
+            marca: 'Genérgica',
+            modelo: 'GCE-240',
+            fases: '1 Fase 3 Hilos',
+            voltaje: '240V',
+            amperaje: '15(100)A',
+            constante: '800 imp/kWh • Año 2011',
+            homologacion: 'AM-LE-SV-03/11-0008',
+            lectura_actual: 16,
+            estatus_actual: 'Instalado',
+            cuenta_contrato: '100004589123',
+            nombre_suscriptor: 'Residencias Tucupita',
+            direccion: 'Sector Centro, Tucupita',
+            observaciones: 'Medidor inicial verificado en campo',
+            foto_principal: '',
+            ultima_actualizacion: nowISO
+          },
+          {
+            serial: '15400023',
+            marca: 'JANZ',
+            modelo: 'D111R2',
+            fases: '1 Fase 3 Hilos',
+            voltaje: '2x120/208V',
+            amperaje: '10(80)A',
+            constante: 'Clase 1 • Año 2011',
+            homologacion: 'AM-LE-SV-03/2012',
+            lectura_actual: 253,
+            estatus_actual: 'Desinstalado',
+            cuenta_contrato: '',
+            nombre_suscriptor: '',
+            direccion: 'Almacén Retiros IAM',
+            observaciones: 'Retirado operativo; apto para reinstalación',
+            foto_principal: '',
+            ultima_actualizacion: nowISO
+          },
+          {
+            serial: '3078997',
+            marca: 'Elster',
+            modelo: 'A200 (SF2MAEM)',
+            fases: '1 Fase 3 Hilos',
+            voltaje: '240V',
+            amperaje: '10(100)A',
+            constante: '1600 Pulsos/kWh • Año 2010',
+            homologacion: 'AM-LE-SV-06/07-0019',
+            lectura_actual: 4,
+            estatus_actual: 'Disponible',
+            cuenta_contrato: '',
+            nombre_suscriptor: '',
+            direccion: 'Almacén Principal IAM Tucupita',
+            observaciones: 'Listo para asignación en ruta',
+            foto_principal: '',
+            ultima_actualizacion: nowISO
+          }
+        ];
+
+        for (const m of samples) {
+          await dbPut('medidores', m);
+          await dbAdd('historial_estatus', {
+            serial_medidor: m.serial,
+            estatus_anterior: 'Nuevo Ingreso',
+            estatus_nuevo: m.estatus_actual,
+            lectura_momento: m.lectura_actual,
+            cuenta_contrato_asociada: m.cuenta_contrato,
+            usuario_suscriptor: m.nombre_suscriptor,
+            fecha_hora_iso: nowISO,
+            fecha_hora_texto: formatDateTime(nowISO),
+            tecnico_responsable: 'Catálogo Base IAM',
+            evidencia_foto: '',
+            observaciones: m.observaciones
+          });
+        }
+      }
+
+      // =========================================================================
+      // 3. ESCANEO DE CÓDIGO DE BARRAS + AUTORRELLENO + OCR OFFLINE
+      // =========================================================================
+      async function handlePhotoUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const previewBox = document.getElementById('previewBox');
+        const previewImg = document.getElementById('photoPreview');
+        const ocrStatus = document.getElementById('ocrStatus');
+        const ocrText = document.getElementById('ocrStatusText');
+
+        previewBox.style.display = 'flex';
+        ocrStatus.style.display = 'flex';
+        ocrText.textContent = 'Optimizando imagen y leyendo código de barras...';
+
+        const compressedDataUrl = await compressImage(file, 900, 0.78);
+        currentPhotoDataUrl = compressedDataUrl;
+        previewImg.src = compressedDataUrl;
+
+        let barcodeFound = false;
+        if ('BarcodeDetector' in window) {
+          try {
+            const detector = new BarcodeDetector({ formats: ['code_128', 'code_39', 'ean_13', 'itf', 'codabar'] });
+            const barcodes = await detector.detect(previewImg);
+            if (barcodes.length > 0) {
+              const rawCode = barcodes[0].rawValue.trim().toUpperCase();
+              document.getElementById('serial').value = rawCode;
+              barcodeFound = true;
+              await checkSerialExists();
+            }
+          } catch (err) {
+            console.warn('BarcodeDetector en imagen:', err);
+          }
+        }
+
+        if (typeof Tesseract === 'undefined') {
+          ocrText.textContent = barcodeFound
+            ? 'Código de barras leído y ficha cargada. Verifica la lectura kWh y el nuevo estatus.'
+            : 'Librería OCR sin conexión en caché. Completa los campos manualmente.';
+          return;
+        }
+
+        ocrText.textContent = barcodeFound
+          ? 'Código de barras detectado. Extrayendo datos complementarios con OCR...'
+          : 'Analizando placa del medidor con OCR...';
+
+        try {
+          const result = await Tesseract.recognize(compressedDataUrl, 'spa+eng');
+          const text = (result && result.data && result.data.text) ? result.data.text : '';
+          parseMeterOCRText(text, barcodeFound);
+          ocrText.textContent = 'Extracción completada. Verifica los datos y la lectura kWh.';
+        } catch (e) {
+          ocrText.textContent = 'No se pudo completar OCR automático. Verifica los campos manualmente.';
+        }
+      }
+
+      function parseMeterOCRText(rawText, barcodeAlreadyFound) {
+        const upper = rawText.toUpperCase();
+
+        if (!document.getElementById('marca').value) {
+          if (upper.includes('GENERGICA') || upper.includes('GENÉRGICA')) document.getElementById('marca').value = 'Genérgica';
+          else if (upper.includes('JANZ')) document.getElementById('marca').value = 'JANZ';
+          else if (upper.includes('ELSTER')) document.getElementById('marca').value = 'Elster';
+          else if (upper.includes('ITRON')) document.getElementById('marca').value = 'Itron';
+          else if (upper.includes('LANDIS')) document.getElementById('marca').value = 'Landis+Gyr';
+          else if (upper.includes('HEXING')) document.getElementById('marca').value = 'Hexing';
+        }
+
+        const modelMatch = upper.match(/\b(GCE-?\d+|D111R2|A200|SF2MAEM|ACE\d+|HXE\d+)\b/);
+        if (modelMatch && !document.getElementById('modelo').value) {
+          document.getElementById('modelo').value = modelMatch[1];
+        }
+
+        const homoMatch = upper.match(/AM-LE-SV-[A-Z0-9\/-]+/);
+        if (homoMatch && !document.getElementById('homologacion').value) {
+          document.getElementById('homologacion').value = homoMatch[0];
+        }
+
+        const voltMatch = upper.match(/(2X120\/208V|120\/240V|240V|120V)/);
+        if (voltMatch && !document.getElementById('voltaje').value) {
+          document.getElementById('voltaje').value = voltMatch[1];
+        }
+
+        const ampMatch = upper.match(/\b(\d{1,2}\(\d{2,3}\)\s?A)\b/);
+        if (ampMatch && !document.getElementById('amperaje').value) {
+          document.getElementById('amperaje').value = ampMatch[1].replace(/\s+/g, '');
+        }
+
+        if (!barcodeAlreadyFound && !document.getElementById('serial').value) {
+          const serialMatch = upper.match(/\b(\d{6,9}[A-Z]{0,3})\b/);
+          if (serialMatch) {
+            document.getElementById('serial').value = serialMatch[1];
+            checkSerialExists();
+          }
+        }
+
+        if (!document.getElementById('lectura').value) {
+          const kwhMatch = upper.match(/\b0{1,4}\d{1,5}\b/);
+          if (kwhMatch) {
+            document.getElementById('lectura').value = parseInt(kwhMatch[0], 10);
+          }
+        }
+      }
+
+      async function toggleLiveBarcode() {
+        if (!('BarcodeDetector' in window)) {
+          showToast('Tu dispositivo no soporta escaneo continuo en vivo. Usa "Foto / Galería + OCR".');
+          return;
+        }
+        const wrap = document.getElementById('liveCameraWrap');
+        const video = document.getElementById('liveVideo');
+        try {
+          liveStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          video.srcObject = liveStream;
+          wrap.style.display = 'block';
+
+          const detector = new BarcodeDetector({ formats: ['code_128', 'code_39', 'ean_13', 'itf', 'codabar'] });
+          barcodeInterval = setInterval(async () => {
+            if (video.readyState === video.HAVE_ENOUGH_DATA) {
+              const codes = await detector.detect(video);
+              if (codes.length > 0) {
+                const code = codes[0].rawValue.trim().toUpperCase();
+                document.getElementById('serial').value = code;
+                stopLiveBarcode();
+                showToast(`Serial detectado: ${code}`);
+                await checkSerialExists();
+              }
+            }
+          }, 400);
+        } catch (err) {
+          showToast('No se pudo acceder a la cámara en vivo.');
+        }
+      }
+
+      function stopLiveBarcode() {
+        if (barcodeInterval) {
+          clearInterval(barcodeInterval);
+          barcodeInterval = null;
+        }
+        if (liveStream) {
+          liveStream.getTracks().forEach(t => t.stop());
+          liveStream = null;
+        }
+        document.getElementById('liveCameraWrap').style.display = 'none';
+      }
+
+      function compressImage(file, maxWidth, quality) {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              const scale = Math.min(1, maxWidth / img.width);
+              canvas.width = img.width * scale;
+              canvas.height = img.height * scale;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.src = e.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // =========================================================================
+      // 4. AUTORRELLENO COMPLETO DESDE INVENTARIO, VALIDACIONES Y GUARDADO
+      // =========================================================================
+      function validateContractInput(inputEl) {
+        const val = inputEl.value.trim().toUpperCase();
+        inputEl.value = val;
+        const errEl = document.getElementById('contractError');
+        if (!val) {
+          inputEl.classList.remove('invalid');
+          errEl.style.display = 'none';
+          return true;
+        }
+        const isValid = /^(10000\d{7}|K\d{10}\.\d)$/.test(val);
+        inputEl.classList.toggle('invalid', !isValid);
+        errEl.style.display = isValid ? 'none' : 'block';
+        return isValid;
+      }
+
+      function onFormStatusChange() {
+        const st = document.getElementById('estatus').value;
+        document.getElementById('faultReasonGroup').style.display = (st === 'Averiado / Pantalla Dañada') ? 'flex' : 'none';
+      }
+
+      async function checkSerialExists() {
+        const serialInput = document.getElementById('serial');
+        const serial = serialInput.value.trim().toUpperCase();
+        serialInput.value = serial;
+        const alertBox = document.getElementById('existingMeterAlert');
+        const alertMsg = document.getElementById('existingMeterMsg');
+        if (!serial) {
+          alertBox.style.display = 'none';
+          return;
+        }
+        const existing = await dbGet('medidores', serial);
+        if (!existing) {
+          alertBox.style.display = 'none';
+          return;
+        }
+
+        // Autorrelleno completo de ficha técnica y datos asociados en el formulario
+        document.getElementById('marca').value = existing.marca || '';
+        document.getElementById('modelo').value = existing.modelo || '';
+        document.getElementById('fases').value = existing.fases || '1 Fase 3 Hilos';
+        document.getElementById('voltaje').value = existing.voltaje || '';
+        document.getElementById('amperaje').value = existing.amperaje || '';
+        document.getElementById('constante').value = existing.constante || '';
+        document.getElementById('homologacion').value = existing.homologacion || '';
+        document.getElementById('lectura').value = (existing.lectura_actual !== undefined && existing.lectura_actual !== null) ? existing.lectura_actual : '';
+        document.getElementById('cuentaContrato').value = existing.cuenta_contrato || '';
+        document.getElementById('suscriptor').value = existing.nombre_suscriptor || '';
+        document.getElementById('direccion').value = existing.direccion || '';
+        validateContractInput(document.getElementById('cuentaContrato'));
+
+        alertBox.style.display = 'flex';
+        if (existing.estatus_actual === 'Descartado en Depósito') {
+          alertBox.className = 'alert-box alert-danger';
+          alertMsg.innerHTML = '<strong>MEDIDOR DESCARTADO EN DEPÓSITO:</strong> Este equipo tiene baja definitiva y no puede reinstalarse.';
+        } else if (existing.estatus_actual === 'Averiado / Pantalla Dañada') {
+          alertBox.className = 'alert-box alert-danger';
+          alertMsg.innerHTML = '<strong>MEDIDOR AVERIADO / PANTALLA DAÑADA:</strong> Ficha cargada. Solo permite traslado a <em>Descartado en Depósito</em>.';
+        } else if (existing.estatus_actual === 'Desinstalado') {
+          alertBox.className = 'alert-box alert-warn';
+          alertMsg.innerHTML = `<strong>MEDIDOR DESINSTALADO (APTO):</strong> Ficha autorrellenada. Última lectura: <b>${existing.lectura_actual} kWh</b>. Selecciona el nuevo estatus (ej. <em>Instalado</em>) e ingresa la Cuenta Contrato.`;
+        } else if (existing.estatus_actual === 'Instalado') {
+          alertBox.className = 'alert-box alert-info';
+          alertMsg.innerHTML = `<strong>ACTUALMENTE INSTALADO</strong> en contrato <b>${existing.cuenta_contrato || 'S/C'}</b> (${existing.nombre_suscriptor || 'N/A'}). Ficha autorrellenada; selecciona el nuevo estatus (ej. <em>Desinstalado</em> o <em>Averiado / Pantalla Dañada</em>).`;
+        } else {
+          alertBox.className = 'alert-box alert-info';
+          alertMsg.innerHTML = `<strong>MEDIDOR EN INVENTARIO (${existing.estatus_actual}):</strong> Ficha técnica autorrellenada (Lectura: ${existing.lectura_actual} kWh). Actualiza la lectura y el nuevo estatus.`;
+        }
+      }
+
+      function validateLifecycleTransition(existing, newStatus, newContract) {
+        if (!existing) {
+          if (newStatus === 'Instalado' && !newContract) {
+            return 'Para registrar un medidor como Instalado debes indicar la Cuenta Contrato.';
+          }
+          return null;
+        }
+
+        const oldStatus = existing.estatus_actual;
+
+        if (oldStatus === 'Descartado en Depósito') {
+          return 'Este medidor ya fue Descartado en Depósito (baja definitiva) y no admite nuevos movimientos.';
+        }
+
+        if (oldStatus === 'Averiado / Pantalla Dañada') {
+          if (newStatus === 'Instalado' || newStatus === 'Disponible' || newStatus === 'Desinstalado') {
+            return 'Bloqueado: Un medidor Averiado o con Pantalla Dañada no puede ser instalado nuevamente; solo puede enviarse a "Descartado en Depósito".';
+          }
+        }
+
+        if (oldStatus === 'Instalado' && newStatus === 'Instalado') {
+          if (existing.cuenta_contrato && newContract && existing.cuenta_contrato !== newContract) {
+            return `Este medidor figura Instalado en el contrato ${existing.cuenta_contrato}. Debes registrarlo primero como "Desinstalado" antes de asignarlo a otro contrato.`;
+          }
+        }
+
+        if (newStatus === 'Instalado' && !newContract) {
+          return 'Debes ingresar una Cuenta Contrato válida para pasar el medidor a estatus "Instalado".';
+        }
+
+        return null;
+      }
+
+      async function saveMeterRecord(e) {
+        e.preventDefault();
+
+        const contractInput = document.getElementById('cuentaContrato');
+        if (!validateContractInput(contractInput)) {
+          showToast('Corrige el formato de la Cuenta Contrato.');
+          return;
+        }
+
+        const serial = document.getElementById('serial').value.trim().toUpperCase();
+        const marca = document.getElementById('marca').value.trim();
+        const modelo = document.getElementById('modelo').value.trim();
+        const fases = document.getElementById('fases').value;
+        const voltaje = document.getElementById('voltaje').value.trim();
+        const amperaje = document.getElementById('amperaje').value.trim();
+        const constante = document.getElementById('constante').value.trim();
+        const homologacion = document.getElementById('homologacion').value.trim();
+        const lectura = parseFloat(document.getElementById('lectura').value);
+        const estatus = document.getElementById('estatus').value;
+        let cuentaContrato = contractInput.value.trim();
+        let suscriptor = document.getElementById('suscriptor').value.trim();
+        const direccion = document.getElementById('direccion').value.trim();
+        let observaciones = document.getElementById('observaciones').value.trim();
+
+        if (estatus === 'Averiado / Pantalla Dañada') {
+          const motivo = document.getElementById('motivoFalla').value;
+          observaciones = `[FALLA: ${motivo}] ${observaciones}`.trim();
+        }
+
+        const existing = await dbGet('medidores', serial);
+        const ruleError = validateLifecycleTransition(existing, estatus, cuentaContrato);
+        if (ruleError) {
+          alert(ruleError);
+          return;
+        }
+
+        const prevContract = existing ? existing.cuenta_contrato : '';
+        const prevSub = existing ? existing.nombre_suscriptor : '';
+        if (estatus === 'Desinstalado' || estatus === 'Descartado en Depósito' || estatus === 'Disponible') {
+          cuentaContrato = '';
+          suscriptor = '';
+        }
+
+        const nowISO = new Date().toISOString();
+        const meterObj = {
+          serial,
+          marca,
+          modelo,
+          fases,
+          voltaje,
+          amperaje,
+          constante,
+          homologacion,
+          lectura_actual: lectura,
+          estatus_actual: estatus,
+          cuenta_contrato: cuentaContrato,
+          nombre_suscriptor: suscriptor,
+          direccion,
+          observaciones,
+          foto_principal: currentPhotoDataUrl || (existing ? existing.foto_principal : ''),
+          ultima_actualizacion: nowISO
+        };
+
+        await dbPut('medidores', meterObj);
+
+        await dbAdd('historial_estatus', {
+          serial_medidor: serial,
+          estatus_anterior: existing ? existing.estatus_actual : 'Registro Inicial',
+          estatus_nuevo: estatus,
+          lectura_momento: lectura,
+          cuenta_contrato_asociada: cuentaContrato || prevContract,
+          usuario_suscriptor: suscriptor || prevSub,
+          fecha_hora_iso: nowISO,
+          fecha_hora_texto: formatDateTime(nowISO),
+          tecnico_responsable: getTechLabel(),
+          evidencia_foto: currentPhotoDataUrl || '',
+          observaciones
+        });
+
+        showToast(`Medidor ${serial} guardado como ${estatus}.`);
+        resetScanForm();
+        await refreshAllViews();
+      }
+
+      function resetScanForm() {
+        document.getElementById('meterForm').reset();
+        document.getElementById('previewBox').style.display = 'none';
+        document.getElementById('ocrStatus').style.display = 'none';
+        document.getElementById('existingMeterAlert').style.display = 'none';
+        document.getElementById('faultReasonGroup').style.display = 'none';
+        document.getElementById('contractError').style.display = 'none';
+        document.getElementById('cuentaContrato').classList.remove('invalid');
+        currentPhotoDataUrl = '';
+        stopLiveBarcode();
+      }
+
+      // =========================================================================
+      // 5. FILTROS POR FECHA, INVENTARIO, BITÁCORA Y ELIMINACIÓN INDIVIDUAL DE CAMBIOS DE ESTATUS
+      // =========================================================================
+      function applyDatePreset(prefix) {
+        const preset = document.getElementById(`${prefix}DatePreset`).value;
+        const fromEl = document.getElementById(`${prefix}DateFrom`);
+        const toEl = document.getElementById(`${prefix}DateTo`);
+        const today = new Date();
+        const toStr = toLocalDateInput(today);
+
+        if (preset === 'all') {
+          fromEl.value = '';
+          toEl.value = '';
+        } else if (preset === 'today') {
+          fromEl.value = toStr;
+          toEl.value = toStr;
+        } else if (preset === '7days') {
+          const d = new Date();
+          d.setDate(d.getDate() - 6);
+          fromEl.value = toLocalDateInput(d);
+          toEl.value = toStr;
+        } else if (preset === 'month') {
+          const d = new Date(today.getFullYear(), today.getMonth(), 1);
+          fromEl.value = toLocalDateInput(d);
+          toEl.value = toStr;
+        }
+
+        if (prefix === 'inv') renderInventory();
+        else renderGlobalLogs();
+      }
+
+      function clearDateFilters(prefix) {
+        document.getElementById(`${prefix}DatePreset`).value = 'all';
+        document.getElementById(`${prefix}DateFrom`).value = '';
+        document.getElementById(`${prefix}DateTo`).value = '';
+        if (prefix === 'inv') renderInventory();
+        else renderGlobalLogs();
+      }
+
+      function isWithinDateRange(isoString, fromStr, toStr) {
+        if (!fromStr && !toStr) return true;
+        if (!isoString) return false;
+        const itemDate = toLocalDateInput(new Date(isoString));
+        if (fromStr && itemDate < fromStr) return false;
+        if (toStr && itemDate > toStr) return false;
+        return true;
+      }
+
+      async function getFilteredInventory() {
+        const all = await dbGetAll('medidores');
+        const q = document.getElementById('invSearch').value.trim().toLowerCase();
+        const st = document.getElementById('invStatusFilter').value;
+        const from = document.getElementById('invDateFrom').value;
+        const to = document.getElementById('invDateTo').value;
+
+        return all
+          .filter(m => {
+            if (st && m.estatus_actual !== st) return false;
+            if (!isWithinDateRange(m.ultima_actualizacion, from, to)) return false;
+            if (q) {
+              const hay = `${m.serial} ${m.marca} ${m.modelo} ${m.cuenta_contrato} ${m.nombre_suscriptor} ${m.direccion}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => new Date(b.ultima_actualizacion) - new Date(a.ultima_actualizacion));
+      }
+
+      async function getFilteredLogs() {
+        const all = await dbGetAll('historial_estatus');
+        const q = document.getElementById('logSearch').value.trim().toLowerCase();
+        const st = document.getElementById('logStatusFilter').value;
+        const from = document.getElementById('logDateFrom').value;
+        const to = document.getElementById('logDateTo').value;
+
+        return all
+          .filter(l => {
+            if (st && l.estatus_nuevo !== st) return false;
+            if (!isWithinDateRange(l.fecha_hora_iso, from, to)) return false;
+            if (q) {
+              const hay = `${l.serial_medidor} ${l.cuenta_contrato_asociada} ${l.usuario_suscriptor} ${l.tecnico_responsable} ${l.observaciones}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => new Date(b.fecha_hora_iso) - new Date(a.fecha_hora_iso));
+      }
+
+      async function renderInventory() {
+        const listEl = document.getElementById('inventoryList');
+        const items = await getFilteredInventory();
+        document.getElementById('invCountLabel').textContent = `${items.length} medidor(es) mostrado(s)`;
+
+        if (items.length === 0) {
+          listEl.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:20px;">No hay medidores que coincidan con los filtros seleccionados.</p>';
+          return;
+        }
+
+        listEl.innerHTML = items.map(m => {
+          const badgeClass = getStatusBadgeClass(m.estatus_actual);
+          const reusableTag = m.estatus_actual === 'Desinstalado'
+            ? '<span class="badge st-disponible" style="margin-left:4px;">♻ Reutilizable</span>' : '';
+          const actionBtnLabel = m.estatus_actual === 'Desinstalado'
+            ? 'Reinstalar / Historial'
+            : (m.estatus_actual === 'Descartado en Depósito' ? 'Ver Historial (Baja)' : 'Cambiar Estatus / Historial');
+
+          return `
+            <div class="meter-item">
+              ${m.foto_principal
+                ? `<img src="${m.foto_principal}" class="meter-thumb" alt="${m.serial}" />`
+                : '<div class="meter-thumb">⚡</div>'}
+              <div class="meter-body">
+                <div class="meter-top">
+                  <span class="meter-serial">${m.serial}</span>
+                  <div><span class="badge ${badgeClass}">${m.estatus_actual}</span>${reusableTag}</div>
+                </div>
+                <div class="meter-meta">
+                  <b>${m.marca} ${m.modelo || ''}</b> • ${m.voltaje || ''} ${m.amperaje || ''} • Lectura: <b>${m.lectura_actual} kWh</b><br/>
+                  ${m.cuenta_contrato ? `Contrato: <b>${m.cuenta_contrato}</b> (${m.nombre_suscriptor || 'Suscriptor'})<br/>` : ''}
+                  Actualizado: ${formatDateTime(m.ultima_actualizacion)}
+                </div>
+                <div class="meter-actions">
+                  <button type="button" class="btn btn-primary btn-sm" data-open-meter="${m.serial}">
+                    📋 ${actionBtnLabel}
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      async function renderGlobalLogs() {
+        const listEl = document.getElementById('globalLogsList');
+        const logs = await getFilteredLogs();
+        document.getElementById('logCountLabel').textContent = `${logs.length} evento(s) mostrado(s)`;
+
+        if (logs.length === 0) {
+          listEl.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:20px;">No se encontraron movimientos en el rango seleccionado.</p>';
+          return;
+        }
+
+        listEl.innerHTML = logs.map(l => {
+          const checked = selectedLogIds.has(l.id_evento) ? 'checked' : '';
+          return `
+            <div class="log-card">
+              ${logSelectionMode ? `<input type="checkbox" class="log-check" data-log-check="${l.id_evento}" ${checked} />` : ''}
+              <div style="flex:1; min-width:0;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
+                  <strong>Medidor: ${l.serial_medidor}</strong>
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <span style="font-size:0.75rem; color:var(--text-muted);">${l.fecha_hora_texto}</span>
+                    <button type="button" class="btn btn-danger-ghost btn-xs" data-del-log="${l.id_evento}" data-del-serial="${l.serial_medidor}" title="Eliminar este movimiento de estatus">🗑️ Borrar</button>
+                  </div>
+                </div>
+                <div style="margin:4px 0;">
+                  <span class="badge ${getStatusBadgeClass(l.estatus_nuevo)}">${l.estatus_anterior} → ${l.estatus_nuevo}</span>
+                  <span style="margin-left:6px;">Lectura: <b>${l.lectura_momento} kWh</b></span>
+                </div>
+                <div style="font-size:0.79rem; color:var(--text-muted);">
+                  ${l.cuenta_contrato_asociada ? `Contrato: <b>${l.cuenta_contrato_asociada}</b> (${l.usuario_suscriptor || ''}) • ` : ''}
+                  Técnico: ${l.tecnico_responsable}
+                  ${l.observaciones ? `<br/>Obs: ${l.observaciones}` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Sincroniza automáticamente el estatus y lectura actual del medidor tras borrar un evento de su historial
+      async function syncMeterAfterLogDeletion(serial) {
+        const meter = await dbGet('medidores', serial);
+        if (!meter) return;
+        const allLogs = await dbGetAll('historial_estatus');
+        const remaining = allLogs
+          .filter(l => l.serial_medidor === serial)
+          .sort((a, b) => new Date(b.fecha_hora_iso) - new Date(a.fecha_hora_iso));
+
+        if (remaining.length > 0) {
+          const latest = remaining[0];
+          meter.estatus_actual = latest.estatus_nuevo;
+          meter.lectura_actual = latest.lectura_momento;
+          meter.cuenta_contrato = latest.estatus_nuevo === 'Instalado' ? (latest.cuenta_contrato_asociada || '') : '';
+          meter.nombre_suscriptor = latest.estatus_nuevo === 'Instalado' ? (latest.usuario_suscriptor || '') : '';
+          meter.ultima_actualizacion = latest.fecha_hora_iso;
+        } else {
+          meter.estatus_actual = 'Disponible';
+          meter.cuenta_contrato = '';
+          meter.nombre_suscriptor = '';
+        }
+        await dbPut('medidores', meter);
+      }
+
+      function promptDeleteSingleLog(idEvento, serial, reopenModalAfter = false) {
+        requestPinVerification(
+          `Vas a eliminar únicamente este <b>movimiento de cambio de estatus</b> del medidor <b>${serial}</b>.<br/><br/>El medidor permanecerá guardado en tu inventario y su estatus actual se ajustará automáticamente al último movimiento vigente.`,
+          async () => {
+            await dbDelete('historial_estatus', Number(idEvento));
+            selectedLogIds.delete(Number(idEvento));
+            updateSelectedLogsUI();
+            await syncMeterAfterLogDeletion(serial);
+            await refreshAllViews();
+            showToast(`Movimiento de estatus del medidor ${serial} eliminado.`);
+            if (reopenModalAfter) {
+              await openMeterDetailModal(serial);
+            }
+          }
+        );
+      }
+
+      function promptDeleteSelectedLogs() {
+        if (selectedLogIds.size === 0) {
+          showToast('Marca al menos un cambio de estatus para eliminar.');
+          return;
+        }
+        const idsToDelete = Array.from(selectedLogIds);
+        requestPinVerification(
+          `Vas a eliminar <b>${idsToDelete.length} cambio(s) de estatus</b> seleccionados de la bitácora.<br/><br/>Los medidores no serán borrados del inventario; solo se revertirán los movimientos marcados.`,
+          async () => {
+            const affectedSerials = new Set();
+            for (const id of idsToDelete) {
+              const logItem = await dbGet('historial_estatus', id);
+              if (logItem && logItem.serial_medidor) {
+                affectedSerials.add(logItem.serial_medidor);
+              }
+              await dbDelete('historial_estatus', id);
+            }
+            for (const serial of affectedSerials) {
+              await syncMeterAfterLogDeletion(serial);
+            }
+            selectedLogIds.clear();
+            logSelectionMode = false;
+            updateSelectedLogsUI();
+            await refreshAllViews();
+            showToast(`${idsToDelete.length} cambio(s) de estatus eliminados.`);
+          }
+        );
+      }
+
+      function toggleLogSelectionMode() {
+        logSelectionMode = !logSelectionMode;
+        if (!logSelectionMode) selectedLogIds.clear();
+        updateSelectedLogsUI();
+        renderGlobalLogs();
+      }
+
+      function updateSelectedLogsUI() {
+        const toggleBtn = document.getElementById('btnToggleLogSelect');
+        const delBtn = document.getElementById('btnDeleteSelectedLogs');
+        const countSpan = document.getElementById('selectedLogsCount');
+        toggleBtn.textContent = logSelectionMode ? '✕ Cancelar selección' : '☑️ Seleccionar movimientos';
+        delBtn.style.display = logSelectionMode ? 'inline-flex' : 'none';
+        countSpan.textContent = selectedLogIds.size;
+      }
+
+      // =========================================================================
+      // 6. FICHA DETALLADA, CAMBIO RÁPIDO DE ESTATUS Y LÍNEA DE TIEMPO
+      // =========================================================================
+      async function openMeterDetailModal(serial) {
+        const meter = await dbGet('medidores', serial);
+        if (!meter) return;
+        const allLogs = await dbGetAll('historial_estatus');
+        const meterLogs = allLogs
+          .filter(l => l.serial_medidor === serial)
+          .sort((a, b) => new Date(b.fecha_hora_iso) - new Date(a.fecha_hora_iso));
+
+        document.getElementById('detailModalTitle').textContent = `Medidor ${meter.serial} (${meter.marca})`;
+        const isDiscarded = meter.estatus_actual === 'Descartado en Depósito';
+        const isDamaged = meter.estatus_actual === 'Averiado / Pantalla Dañada';
+
+        let statusControlHtml = '';
+        if (isDiscarded) {
+          statusControlHtml = `
+            <div class="alert-box alert-danger">
+              <span>⛔</span>
+              <div><strong>BAJA DEFINITIVA:</strong> Este medidor fue descartado en depósito. Si fue un error, puedes borrar ese último cambio de estatus en el historial inferior.</div>
+            </div>
+          `;
+        } else {
+          statusControlHtml = `
+            <div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:14px;">
+              <h4 style="font-size:0.88rem; color:var(--primary); margin-bottom:8px;">Registrar Cambio de Estatus</h4>
+              ${isDamaged ? '<div class="alert-box alert-danger" style="margin-bottom:8px;">⚠️ Equipo averiado: solo puede trasladarse a <b>Descartado en Depósito</b>.</div>' : ''}
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>Nuevo Estatus *</label>
+                  <select id="modalNewStatus">
+                    <option value="Disponible" ${isDamaged ? 'disabled' : ''}>Disponible (Almacén)</option>
+                    <option value="Instalado" ${isDamaged ? 'disabled' : ''}>Instalado (En Servicio)</option>
+                    <option value="Desinstalado" ${isDamaged ? 'disabled' : ''}>Desinstalado (Retirado Apto)</option>
+                    <option value="Averiado / Pantalla Dañada">Averiado / Pantalla Dañada</option>
+                    <option value="Descartado en Depósito" ${isDamaged ? 'selected' : ''}>Descartado en Depósito</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Lectura (kWh) *</label>
+                  <input type="number" id="modalNewReading" value="${meter.lectura_actual}" step="0.01" />
+                </div>
+                <div class="form-group" id="modalContractWrap">
+                  <label>Cuenta Contrato</label>
+                  <input type="text" id="modalNewContract" value="${meter.cuenta_contrato || ''}" placeholder="10000XXXXXXX o KXXXXXXXXXX.X" />
+                </div>
+                <div class="form-group" id="modalSubWrap">
+                  <label>Suscriptor</label>
+                  <input type="text" id="modalNewSub" value="${meter.nombre_suscriptor || ''}" placeholder="Nombre / Razón Social" />
+                </div>
+                <div class="form-group full">
+                  <label>Observaciones / Motivo</label>
+                  <input type="text" id="modalNewObs" placeholder="Ej: Reinstalación en nuevo servicio / Pantalla sin dígitos..." />
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary btn-block" style="margin-top:10px;" id="btnSubmitModalStatus" data-serial="${meter.serial}">
+                Guardar Nuevo Estatus
+              </button>
+            </div>
+          `;
+        }
+
+        const timelineHtml = meterLogs.map(l => `
+          <div class="tl-event">
+            <div class="tl-dot"></div>
+            <div class="tl-header">
+              <span class="tl-time">${l.fecha_hora_texto} • ${l.tecnico_responsable}</span>
+              <button type="button" class="btn btn-danger-ghost btn-xs" data-tl-del-log="${l.id_evento}" data-tl-serial="${meter.serial}" title="Eliminar este cambio de estatus">🗑️ Eliminar cambio</button>
+            </div>
+            <div class="tl-title">${l.estatus_anterior} → ${l.estatus_nuevo} (${l.lectura_momento} kWh)</div>
+            <div class="tl-desc">
+              ${l.cuenta_contrato_asociada ? `Contrato: <b>${l.cuenta_contrato_asociada}</b> (${l.usuario_suscriptor || 'N/A'})<br/>` : ''}
+              ${l.observaciones || ''}
+            </div>
+            ${l.evidencia_foto ? `<img src="${l.evidencia_foto}" class="tl-photo" alt="Evidencia" />` : ''}
+          </div>
+        `).join('');
+
+        document.getElementById('detailModalBody').innerHTML = `
+          <div style="font-size:0.82rem; margin-bottom:12px; line-height:1.5;">
+            <b>Modelo:</b> ${meter.modelo || 'N/A'} | <b>Fases:</b> ${meter.fases} | <b>Tensión/Corr:</b> ${meter.voltaje || ''} ${meter.amperaje || ''}<br/>
+            <b>Homologación:</b> ${meter.homologacion || 'N/A'} | <b>Estatus Actual:</b> <span class="badge ${getStatusBadgeClass(meter.estatus_actual)}">${meter.estatus_actual}</span>
+          </div>
+          ${statusControlHtml}
+          <h4 style="font-size:0.88rem; color:var(--primary); margin-bottom:6px;">Historial de Cambios de Estatus (${meterLogs.length})</h4>
+          <div class="timeline">${timelineHtml || '<p style="font-size:0.8rem; color:var(--text-muted);">Sin movimientos registrados.</p>'}</div>
+        `;
+
+        document.getElementById('detailModal').classList.add('open');
+        if (!isDiscarded) {
+          document.getElementById('modalNewStatus').addEventListener('change', toggleModalContractFields);
+          document.getElementById('btnSubmitModalStatus').addEventListener('click', () => submitModalStatusChange(meter.serial));
+          toggleModalContractFields();
+        }
+      }
+
+      function toggleModalContractFields() {
+        const stEl = document.getElementById('modalNewStatus');
+        if (!stEl) return;
+        const show = (stEl.value === 'Instalado');
+        document.getElementById('modalContractWrap').style.display = show ? 'flex' : 'none';
+        document.getElementById('modalSubWrap').style.display = show ? 'flex' : 'none';
+      }
+
+      async function submitModalStatusChange(serial) {
+        const existing = await dbGet('medidores', serial);
+        const newStatus = document.getElementById('modalNewStatus').value;
+        const newReading = parseFloat(document.getElementById('modalNewReading').value);
+        let newContract = document.getElementById('modalNewContract').value.trim().toUpperCase();
+        let newSub = document.getElementById('modalNewSub').value.trim();
+        const newObs = document.getElementById('modalNewObs').value.trim();
+
+        if (newContract && !/^(10000\d{7}|K\d{10}\.\d)$/.test(newContract)) {
+          alert('Formato de Cuenta Contrato inválido. Use 10000XXXXXXX o KXXXXXXXXXX.X');
+          return;
+        }
+
+        const ruleError = validateLifecycleTransition(existing, newStatus, newContract);
+        if (ruleError) {
+          alert(ruleError);
+          return;
+        }
+
+        const oldStatus = existing.estatus_actual;
+        const prevContract = existing.cuenta_contrato || '';
+        const prevSub = existing.nombre_suscriptor || '';
+        if (newStatus !== 'Instalado') {
+          newContract = '';
+          newSub = '';
+        }
+
+        const nowISO = new Date().toISOString();
+        existing.estatus_actual = newStatus;
+        existing.lectura_actual = newReading;
+        existing.cuenta_contrato = newContract;
+        existing.nombre_suscriptor = newSub;
+        existing.observaciones = newObs || existing.observaciones;
+        existing.ultima_actualizacion = nowISO;
+
+        await dbPut('medidores', existing);
+        await dbAdd('historial_estatus', {
+          serial_medidor: serial,
+          estatus_anterior: oldStatus,
+          estatus_nuevo: newStatus,
+          lectura_momento: newReading,
+          cuenta_contrato_asociada: newContract || prevContract,
+          usuario_suscriptor: newSub || prevSub,
+          fecha_hora_iso: nowISO,
+          fecha_hora_texto: formatDateTime(nowISO),
+          tecnico_responsable: getTechLabel(),
+          evidencia_foto: '',
+          observaciones: newObs
+        });
+
+        closeModal('detailModal');
+        showToast(`Estatus actualizado a ${newStatus}.`);
+        await refreshAllViews();
+      }
+
+      // =========================================================================
+      // 7. IMPORTACIÓN MASIVA DESDE EXCEL / CSV
+      // =========================================================================
+      function downloadExcelTemplate() {
+        if (typeof XLSX === 'undefined') {
+          const csvFallback = '\uFEFFSerial,Marca,Modelo,Fases,Voltaje,Amperaje,Constante,Homologacion,Lectura_kWh,Estatus,Cuenta_Contrato,Suscriptor,Direccion,Observaciones\r\n998877GCE,Genérgica,GCE-240,1 Fase 3 Hilos,240V,15(100)A,800 imp/kWh,AM-LE-SV-03/11-0008,0,Disponible,,,Almacén IAM Tucupita,Lote nuevo';
+          downloadBlob(csvFallback, 'Plantilla_Inventario_Medidores_IAM.csv', 'text/csv;charset=utf-8;');
+          showToast('Plantilla CSV descargada.');
+          return;
+        }
+        const rows = [
+          {
+            Serial: '998877GCE',
+            Marca: 'Genérgica',
+            Modelo: 'GCE-240',
+            Fases: '1 Fase 3 Hilos',
+            Voltaje: '240V',
+            Amperaje: '15(100)A',
+            Constante: '800 imp/kWh',
+            Homologacion: 'AM-LE-SV-03/11-0008',
+            Lectura_kWh: 0,
+            Estatus: 'Disponible',
+            Cuenta_Contrato: '',
+            Suscriptor: '',
+            Direccion: 'Almacén IAM Tucupita',
+            Observaciones: 'Lote nuevo asignado'
+          },
+          {
+            Serial: '55443322',
+            Marca: 'JANZ',
+            Modelo: 'D111R2',
+            Fases: '1 Fase 3 Hilos',
+            Voltaje: '2x120/208V',
+            Amperaje: '10(80)A',
+            Constante: 'Clase 1',
+            Homologacion: 'AM-LE-SV-03/2012',
+            Lectura_kWh: 120,
+            Estatus: 'Instalado',
+            Cuenta_Contrato: '100009876543',
+            Suscriptor: 'María Rodríguez',
+            Direccion: 'Urb. Delfín Mendoza, Tucupita',
+            Observaciones: 'Censo comercial'
+          }
+        ];
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Medidores_IAM');
+        XLSX.writeFile(wb, 'Plantilla_Inventario_Medidores_IAM.xlsx');
+        showToast('Plantilla Excel descargada.');
+      }
+
+      function normalizeImportedStatus(raw) {
+        const s = String(raw || '').trim().toLowerCase();
+        if (s.includes('instalado') && !s.includes('des')) return 'Instalado';
+        if (s.includes('desinstalado') || s.includes('retirado')) return 'Desinstalado';
+        if (s.includes('averiado') || s.includes('dañad') || s.includes('danad') || s.includes('pantalla')) return 'Averiado / Pantalla Dañada';
+        if (s.includes('descartado') || s.includes('baja') || s.includes('deposito') || s.includes('depósito')) return 'Descartado en Depósito';
+        return 'Disponible';
+      }
+
+      async function handleExcelImport(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        if (typeof XLSX === 'undefined') {
+          showToast('Conéctate a internet una vez para activar el lector de Excel (.xlsx).');
+          event.target.value = '';
+          return;
+        }
+
+        const data = await file.arrayBuffer();
+        const workbook = XLSX.read(data, { type: 'array' });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rawJson = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+        if (rawJson.length === 0) {
+          showToast('El archivo está vacío.');
+          event.target.value = '';
+          return;
+        }
+
+        const existingAll = await dbGetAll('medidores');
+        const existingSet = new Set(existingAll.map(m => m.serial));
+
+        parsedExcelRows = [];
+        let newCount = 0;
+        let existCount = 0;
+
+        for (const row of rawJson) {
+          const serial = String(row.Serial || row.SERIAL || row.Medidor || row.MEDIDOR || '').trim().toUpperCase();
+          if (!serial) continue;
+
+          const isExisting = existingSet.has(serial);
+          if (isExisting) existCount++; else newCount++;
+
+          parsedExcelRows.push({
+            serial,
+            isExisting,
+            marca: String(row.Marca || row.MARCA || 'Genérica').trim(),
+            modelo: String(row.Modelo || row.MODELO || '').trim(),
+            fases: String(row.Fases || row.FASES || '1 Fase 3 Hilos').trim(),
+            voltaje: String(row.Voltaje || row.VOLTAJE || '').trim(),
+            amperaje: String(row.Amperaje || row.AMPERAJE || '').trim(),
+            constante: String(row.Constante || row.CONSTANTE || '').trim(),
+            homologacion: String(row.Homologacion || row.HOMOLOGACION || '').trim(),
+            lectura_actual: parseFloat(row.Lectura_kWh || row.Lectura || row.LECTURA || 0) || 0,
+            estatus_actual: normalizeImportedStatus(row.Estatus || row.ESTATUS || row.Estado),
+            cuenta_contrato: String(row.Cuenta_Contrato || row.Contrato || row.CONTRATO || '').trim().toUpperCase(),
+            nombre_suscriptor: String(row.Suscriptor || row.SUSCRIPTOR || row.Usuario || '').trim(),
+            direccion: String(row.Direccion || row.DIRECCION || '').trim(),
+            observaciones: String(row.Observaciones || row.OBSERVACIONES || 'Carga masiva Excel').trim()
+          });
+        }
+
+        document.getElementById('excelSummaryBanner').innerHTML = `
+          <span>📊</span>
+          <div>Se detectaron <b>${parsedExcelRows.length}</b> registros válidos: <b>${newCount} nuevos</b> y <b>${existCount} ya existentes</b> en el teléfono.</div>
+        `;
+
+        const previewHtml = `
+          <table>
+            <thead>
+              <tr>
+                <th>Estado Carga</th>
+                <th>Serial</th>
+                <th>Marca / Modelo</th>
+                <th>Lectura</th>
+                <th>Estatus</th>
+                <th>Contrato</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${parsedExcelRows.slice(0, 50).map(r => `
+                <tr>
+                  <td>${r.isExisting ? '🔄 Existente' : '🆕 Nuevo'}</td>
+                  <td><b>${r.serial}</b></td>
+                  <td>${r.marca} ${r.modelo}</td>
+                  <td>${r.lectura_actual} kWh</td>
+                  <td>${r.estatus_actual}</td>
+                  <td>${r.cuenta_contrato || '-'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+        document.getElementById('excelPreviewTableWrap').innerHTML = previewHtml;
+        document.getElementById('excelModal').classList.add('open');
+        event.target.value = '';
+      }
+
+      async function confirmExcelImport() {
+        const mode = document.getElementById('excelImportMode').value;
+        const nowISO = new Date().toISOString();
+        let imported = 0;
+
+        for (const item of parsedExcelRows) {
+          const existing = await dbGet('medidores', item.serial);
+          if (existing && mode === 'skip') continue;
+
+          const meterObj = {
+            serial: item.serial,
+            marca: item.marca || (existing ? existing.marca : ''),
+            modelo: item.modelo || (existing ? existing.modelo : ''),
+            fases: item.fases || (existing ? existing.fases : '1 Fase 3 Hilos'),
+            voltaje: item.voltaje || (existing ? existing.voltaje : ''),
+            amperaje: item.amperaje || (existing ? existing.amperaje : ''),
+            constante: item.constante || (existing ? existing.constante : ''),
+            homologacion: item.homologacion || (existing ? existing.homologacion : ''),
+            lectura_actual: item.lectura_actual,
+            estatus_actual: item.estatus_actual,
+            cuenta_contrato: item.estatus_actual === 'Instalado' ? item.cuenta_contrato : '',
+            nombre_suscriptor: item.estatus_actual === 'Instalado' ? item.nombre_suscriptor : '',
+            direccion: item.direccion || (existing ? existing.direccion : ''),
+            observaciones: item.observaciones,
+            foto_principal: existing ? existing.foto_principal : '',
+            ultima_actualizacion: nowISO
+          };
+
+          await dbPut('medidores', meterObj);
+          await dbAdd('historial_estatus', {
+            serial_medidor: item.serial,
+            estatus_anterior: existing ? existing.estatus_actual : 'Carga Masiva Excel',
+            estatus_nuevo: item.estatus_actual,
+            lectura_momento: item.lectura_actual,
+            cuenta_contrato_asociada: item.cuenta_contrato,
+            usuario_suscriptor: item.nombre_suscriptor,
+            fecha_hora_iso: nowISO,
+            fecha_hora_texto: formatDateTime(nowISO),
+            tecnico_responsable: getTechLabel(),
+            evidencia_foto: '',
+            observaciones: item.observaciones
+          });
+          imported++;
+        }
+
+        closeModal('excelModal');
+        showToast(`Importación completada: ${imported} medidores procesados.`);
+        await refreshAllViews();
+      }
+
+      // =========================================================================
+      // 8. EXPORTACIÓN CSV/EXCEL Y COMPARTIR POR WHATSAPP
+      // =========================================================================
+      function buildCSVString(headers, rows) {
+        const escape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const lines = [headers.map(escape).join(',')];
+        for (const r of rows) {
+          lines.push(r.map(escape).join(','));
+        }
+        return '\uFEFF' + lines.join('\r\n');
+      }
+
+      async function getInventoryCSVData() {
+        const items = await getFilteredInventory();
+        const headers = ['Serial', 'Marca', 'Modelo', 'Fases', 'Voltaje', 'Amperaje', 'Lectura_kWh', 'Estatus', 'Cuenta_Contrato', 'Suscriptor', 'Direccion', 'Ultima_Actualizacion'];
+        const rows = items.map(m => [
+          m.serial, m.marca, m.modelo, m.fases, m.voltaje, m.amperaje,
+          m.lectura_actual, m.estatus_actual, m.cuenta_contrato, m.nombre_suscriptor,
+          m.direccion, formatDateTime(m.ultima_actualizacion)
+        ]);
+        return { csv: buildCSVString(headers, rows), count: items.length, items };
+      }
+
+      async function getLogsCSVData() {
+        const logs = await getFilteredLogs();
+        const headers = ['Fecha_Hora', 'Serial', 'Estatus_Anterior', 'Estatus_Nuevo', 'Lectura_kWh', 'Cuenta_Contrato', 'Suscriptor', 'Tecnico', 'Observaciones'];
+        const rows = logs.map(l => [
+          l.fecha_hora_texto, l.serial_medidor, l.estatus_anterior, l.estatus_nuevo,
+          l.lectura_momento, l.cuenta_contrato_asociada, l.usuario_suscriptor,
+          l.tecnico_responsable, l.observaciones
+        ]);
+        return { csv: buildCSVString(headers, rows), count: logs.length, logs };
+      }
+
+      async function exportInventoryCSV() {
+        const { csv } = await getInventoryCSVData();
+        downloadBlob(csv, `Inventario_Medidores_IAM_${todayFileStamp()}.csv`, 'text/csv;charset=utf-8;');
+        showToast('Archivo CSV/Excel de Inventario descargado.');
+      }
+
+      async function exportLogsCSV() {
+        const { csv } = await getLogsCSVData();
+        downloadBlob(csv, `Bitacora_Medidores_IAM_${todayFileStamp()}.csv`, 'text/csv;charset=utf-8;');
+        showToast('Archivo CSV/Excel de Bitácora descargado.');
+      }
+
+      async function openWhatsAppModal(context) {
+        currentWaContext = context;
+        let msg = '*CORPOELEC - GERENCIA DE COMERCIALIZACIÓN*\n*DPTO. IAM TUCUPITA*\n';
+        msg += `👤 *Técnico:* ${getTechLabel()}\n`;
+
+        if (context === 'inventory') {
+          const st = document.getElementById('invStatusFilter').value || 'Todos';
+          const from = document.getElementById('invDateFrom').value || 'Inicio';
+          const to = document.getElementById('invDateTo').value || 'Hoy';
+          const { items } = await getInventoryCSVData();
+
+          msg += '📋 *Reporte:* Inventario Filtrado\n';
+          msg += `🏷️ *Estatus:* ${st}\n`;
+          msg += `📅 *Rango:* ${from} al ${to}\n`;
+          msg += `🔢 *Total:* ${items.length} medidor(es)\n\n`;
+
+          items.slice(0, 35).forEach((m, i) => {
+            msg += `${i + 1}. *${m.serial}* (${m.marca}) | ${m.estatus_actual} | ${m.lectura_actual} kWh`;
+            if (m.cuenta_contrato) msg += ` | CC: ${m.cuenta_contrato}`;
+            msg += '\n';
+          });
+          if (items.length > 35) msg += `... y ${items.length - 35} medidores más (ver CSV adjunto).\n`;
+        } else {
+          const st = document.getElementById('logStatusFilter').value || 'Todos';
+          const from = document.getElementById('logDateFrom').value || 'Inicio';
+          const to = document.getElementById('logDateTo').value || 'Hoy';
+          const { logs } = await getLogsCSVData();
+
+          msg += '📋 *Reporte:* Bitácora de Movimientos\n';
+          msg += `🏷️ *Movimiento:* ${st}\n`;
+          msg += `📅 *Rango:* ${from} al ${to}\n`;
+          msg += `🔢 *Total:* ${logs.length} evento(s)\n\n`;
+
+          logs.slice(0, 35).forEach((l, i) => {
+            msg += `${i + 1}. [${l.fecha_hora_texto}] *${l.serial_medidor}*: ${l.estatus_anterior} → *${l.estatus_nuevo}* (${l.lectura_momento} kWh)`;
+            if (l.cuenta_contrato_asociada) msg += ` | CC: ${l.cuenta_contrato_asociada}`;
+            msg += '\n';
+          });
+          if (logs.length > 35) msg += `... y ${logs.length - 35} eventos más.\n`;
+        }
+
+        document.getElementById('waPreviewText').value = msg;
+        document.getElementById('waModal').classList.add('open');
+      }
+
+      function sendWhatsAppText() {
+        const text = document.getElementById('waPreviewText').value;
+        const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank');
+      }
+
+      async function shareFilteredCSVFile() {
+        const isInv = currentWaContext === 'inventory';
+        const data = isInv ? await getInventoryCSVData() : await getLogsCSVData();
+        const filename = isInv
+          ? `Inventario_IAM_${todayFileStamp()}.csv`
+          : `Bitacora_IAM_${todayFileStamp()}.csv`;
+
+        const file = new File([data.csv], filename, { type: 'text/csv' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              title: 'Reporte de Medidores IAM - CORPOELEC',
+              text: document.getElementById('waPreviewText').value,
+              files: [file]
+            });
+            return;
+          } catch (err) {
+            console.warn('Compartir archivo:', err);
+          }
+        }
+
+        downloadBlob(data.csv, filename, 'text/csv;charset=utf-8;');
+        showToast('Archivo CSV descargado. Adjúntalo directamente en WhatsApp.');
+      }
+
+      // =========================================================================
+      // 9. RESPALDO JSON Y NAVEGACIÓN
+      // =========================================================================
+      async function exportBackupJSON() {
+        const medidores = await dbGetAll('medidores');
+        const historial_estatus = await dbGetAll('historial_estatus');
+        const payload = JSON.stringify({ exportedAt: new Date().toISOString(), medidores, historial_estatus }, null, 2);
+        downloadBlob(payload, `Respaldo_Completo_IAM_${todayFileStamp()}.json`, 'application/json');
+        showToast('Respaldo JSON exportado.');
+      }
+
+      async function importBackupJSON(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          if (Array.isArray(parsed.medidores)) {
+            for (const m of parsed.medidores) await dbPut('medidores', m);
+          }
+          if (Array.isArray(parsed.historial_estatus)) {
+            for (const l of parsed.historial_estatus) {
+              delete l.id_evento;
+              await dbAdd('historial_estatus', l);
+            }
+          }
+          await refreshAllViews();
+          showToast('Respaldo JSON restaurado correctamente.');
+        } catch (e) {
+          showToast('Archivo JSON inválido.');
+        }
+        event.target.value = '';
+      }
+
+      function clearAllDataWithPin() {
+        requestPinVerification(
+          '<strong>ADVERTENCIA:</strong> Esta acción vaciará por completo el inventario de medidores y toda la bitácora almacenada localmente en este dispositivo.',
+          async () => {
+            const tx = db.transaction(['medidores', 'historial_estatus'], 'readwrite');
+            tx.objectStore('medidores').clear();
+            tx.objectStore('historial_estatus').clear();
+            tx.oncomplete = async () => {
+              await refreshAllViews();
+              showToast('Base de datos local borrada.');
+            };
+          }
+        );
+      }
+
+      async function updateKPIs() {
+        const all = await dbGetAll('medidores');
+        document.getElementById('kpiTotal').textContent = all.length;
+        document.getElementById('kpiDisp').textContent = all.filter(m => m.estatus_actual === 'Disponible').length;
+        document.getElementById('kpiInst').textContent = all.filter(m => m.estatus_actual === 'Instalado').length;
+        document.getElementById('kpiDesinst').textContent = all.filter(m => m.estatus_actual === 'Desinstalado').length;
+        document.getElementById('kpiDesc').textContent = all.filter(m => m.estatus_actual === 'Descartado en Depósito').length;
+      }
+
+      async function refreshAllViews() {
+        await updateKPIs();
+        await renderInventory();
+        await renderGlobalLogs();
+      }
+
+      function switchView(viewId) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        const targetView = document.getElementById(viewId);
+        if (targetView) targetView.classList.add('active');
+
+        document.querySelectorAll('.nav-item').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-target') === viewId);
+        });
+        if (viewId !== 'view-scan') stopLiveBarcode();
+      }
+
+      function quickFilterStatus(status) {
+        switchView('view-inventory');
+        document.getElementById('invStatusFilter').value = status;
+        renderInventory();
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.remove('open');
+      }
+
+      function getStatusBadgeClass(status) {
+        if (status === 'Instalado') return 'st-instalado';
+        if (status === 'Desinstalado') return 'st-desinstalado';
+        if (status === 'Averiado / Pantalla Dañada') return 'st-averiado';
+        if (status === 'Descartado en Depósito') return 'st-descartado';
+        return 'st-disponible';
+      }
+
+      function formatDateTime(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+      }
+
+      function toLocalDateInput(d) {
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      }
+
+      function todayFileStamp() {
+        return toLocalDateInput(new Date());
+      }
+
+      function downloadBlob(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.style.display = 'block';
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3200);
+      }
+
+      // =========================================================================
+      // 10. VINCULACIÓN DE EVENTOS (EVENT LISTENERS CENTRALIZADOS)
+      // =========================================================================
+      function bindUIEvents() {
+        document.getElementById('btnHeaderTech').addEventListener('click', openTechModal);
+        document.getElementById('btnConfigTech').addEventListener('click', openTechModal);
+        document.getElementById('btnSaveTechProfile').addEventListener('click', saveTechProfile);
+        document.getElementById('btnCloseTechModal').addEventListener('click', () => closeModal('techModal'));
+
+        document.querySelectorAll('.nav-item').forEach(btn => {
+          btn.addEventListener('click', () => switchView(btn.getAttribute('data-target')));
+        });
+
+        document.querySelectorAll('.kpi-box').forEach(box => {
+          box.addEventListener('click', () => quickFilterStatus(box.getAttribute('data-kpi-status')));
+        });
+
+        document.getElementById('btnResetForm').addEventListener('click', resetScanForm);
+        document.getElementById('meterPhotoInput').addEventListener('change', handlePhotoUpload);
+        document.getElementById('btnToggleLive').addEventListener('click', toggleLiveBarcode);
+        document.getElementById('btnStopLive').addEventListener('click', stopLiveBarcode);
+
+        document.getElementById('serial').addEventListener('input', checkSerialExists);
+        document.getElementById('estatus').addEventListener('change', onFormStatusChange);
+        document.getElementById('cuentaContrato').addEventListener('input', function () { validateContractInput(this); });
+        document.getElementById('meterForm').addEventListener('submit', saveMeterRecord);
+
+        // Inventario
+        document.getElementById('invSearch').addEventListener('input', renderInventory);
+        document.getElementById('invStatusFilter').addEventListener('change', renderInventory);
+        document.getElementById('invDatePreset').addEventListener('change', () => applyDatePreset('inv'));
+        document.getElementById('invDateFrom').addEventListener('change', () => {
+          document.getElementById('invDatePreset').value = 'custom';
+          renderInventory();
+        });
+        document.getElementById('invDateTo').addEventListener('change', () => {
+          document.getElementById('invDatePreset').value = 'custom';
+          renderInventory();
+        });
+        document.getElementById('btnClearInvDates').addEventListener('click', () => clearDateFilters('inv'));
+        document.getElementById('btnWaInv').addEventListener('click', () => openWhatsAppModal('inventory'));
+        document.getElementById('btnCsvInv').addEventListener('click', exportInventoryCSV);
+        document.getElementById('btnPdfInv').addEventListener('click', () => window.print());
+
+        document.getElementById('inventoryList').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-open-meter]');
+          if (btn) openMeterDetailModal(btn.getAttribute('data-open-meter'));
+        });
+
+        // Bitácora Global y Eliminación Individual / Selectiva de Cambios de Estatus
+        document.getElementById('logSearch').addEventListener('input', renderGlobalLogs);
+        document.getElementById('logStatusFilter').addEventListener('change', renderGlobalLogs);
+        document.getElementById('logDatePreset').addEventListener('change', () => applyDatePreset('log'));
+        document.getElementById('logDateFrom').addEventListener('change', () => {
+          document.getElementById('logDatePreset').value = 'custom';
+          renderGlobalLogs();
+        });
+        document.getElementById('logDateTo').addEventListener('change', () => {
+          document.getElementById('logDatePreset').value = 'custom';
+          renderGlobalLogs();
+        });
+        document.getElementById('btnClearLogDates').addEventListener('click', () => clearDateFilters('log'));
+        document.getElementById('btnWaLogs').addEventListener('click', () => openWhatsAppModal('logs'));
+        document.getElementById('btnCsvLogs').addEventListener('click', exportLogsCSV);
+        document.getElementById('btnPdfLogs').addEventListener('click', () => window.print());
+
+        document.getElementById('btnToggleLogSelect').addEventListener('click', toggleLogSelectionMode);
+        document.getElementById('btnDeleteSelectedLogs').addEventListener('click', promptDeleteSelectedLogs);
+
+        document.getElementById('globalLogsList').addEventListener('click', (e) => {
+          const delBtn = e.target.closest('[data-del-log]');
+          if (delBtn) {
+            promptDeleteSingleLog(
+              delBtn.getAttribute('data-del-log'),
+              delBtn.getAttribute('data-del-serial'),
+              false
+            );
+          }
+        });
+
+        document.getElementById('globalLogsList').addEventListener('change', (e) => {
+          const chk = e.target.closest('[data-log-check]');
+          if (chk) {
+            const id = Number(chk.getAttribute('data-log-check'));
+            if (chk.checked) selectedLogIds.add(id);
+            else selectedLogIds.delete(id);
+            updateSelectedLogsUI();
+          }
+        });
+
+        // Eliminación individual de cambios de estatus dentro de la ficha del medidor
+        document.getElementById('detailModalBody').addEventListener('click', (e) => {
+          const tlDelBtn = e.target.closest('[data-tl-del-log]');
+          if (tlDelBtn) {
+            promptDeleteSingleLog(
+              tlDelBtn.getAttribute('data-tl-del-log'),
+              tlDelBtn.getAttribute('data-tl-serial'),
+              true
+            );
+          }
+        });
+
+        // Excel & Ajustes
+        document.getElementById('btnDownloadTemplateInv').addEventListener('click', downloadExcelTemplate);
+        document.getElementById('btnDownloadTemplateCfg').addEventListener('click', downloadExcelTemplate);
+        document.getElementById('excelInputInv').addEventListener('change', handleExcelImport);
+        document.getElementById('excelInputCfg').addEventListener('change', handleExcelImport);
+        document.getElementById('btnConfirmExcel').addEventListener('click', confirmExcelImport);
+        document.getElementById('btnCloseExcelModal').addEventListener('click', () => closeModal('excelModal'));
+        document.getElementById('btnCancelExcelModal').addEventListener('click', () => closeModal('excelModal'));
+
+        document.getElementById('btnExportJson').addEventListener('click', exportBackupJSON);
+        document.getElementById('jsonInputCfg').addEventListener('change', importBackupJSON);
+        document.getElementById('btnClearAll').addEventListener('click', clearAllDataWithPin);
+
+        // Modales Detalle, WhatsApp y PIN
+        document.getElementById('btnCloseDetailModal').addEventListener('click', () => closeModal('detailModal'));
+        document.getElementById('btnCloseWaModal').addEventListener('click', () => closeModal('waModal'));
+        document.getElementById('btnSendWaText').addEventListener('click', sendWhatsAppText);
+        document.getElementById('btnShareWaCsv').addEventListener('click', shareFilteredCSVFile);
+
+        document.getElementById('btnClosePinModal').addEventListener('click', () => closeModal('pinConfirmModal'));
+        document.getElementById('btnCancelPinModal').addEventListener('click', () => closeModal('pinConfirmModal'));
+        document.getElementById('btnExecutePinAction').addEventListener('click', executeVerifiedPinAction);
+      }
+
+      window.addEventListener('DOMContentLoaded', async () => {
+        bindUIEvents();
+        checkTechProfile();
+        await initDB();
+        await seedInitialMetersIfEmpty();
+        await refreshAllViews();
+      });
+    })();
+  </script>
+</body>
+</html>

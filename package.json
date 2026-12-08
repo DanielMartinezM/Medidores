@@ -1,0 +1,16 @@
+{
+  "name": "medidores-iam-corpoelec",
+  "version": "1.0.2",
+  "description": "Sistema de Gestión, Trazabilidad y Auditoría de Medidores IAM - CORPOELEC Tucupita",
+  "main": "www/index.html",
+  "scripts": {
+    "build": "echo 'Static HTML5 app ready for Capacitor'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
