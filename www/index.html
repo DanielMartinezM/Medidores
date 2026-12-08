@@ -217,6 +217,36 @@
       box-shadow: 0 0 8px #ff1744;
     }
 
+    /* Caja destacada de Sustitución / Retiro de Medidor Anterior */
+    .sub-box {
+      background: #fff8e1;
+      border: 1.5px solid #ffb74d;
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 4px;
+    }
+    .sub-toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #e65100;
+    }
+    .sub-toggle-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: #e65100;
+      flex-shrink: 0;
+    }
+    .sub-fields {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed #ffb74d;
+      display: none;
+    }
+
     .badge {
       display: inline-flex;
       align-items: center;
@@ -508,7 +538,7 @@
             <video id="liveVideo" autoplay playsinline></video>
             <div class="scan-laser"></div>
             <div style="padding:8px; background:#111; color:#fff; font-size:0.78rem; display:flex; justify-content:space-between; align-items:center;">
-              <span>Apunta al código de barras del medidor...</span>
+              <span id="liveBannerText">Apunta al código de barras del medidor...</span>
               <button type="button" class="btn btn-accent btn-sm" id="btnStopLive">Cerrar</button>
             </div>
           </div>
@@ -530,7 +560,7 @@
         <form id="meterForm">
           <div class="form-grid">
             <div class="form-group">
-              <label for="serial">Serial del Medidor *</label>
+              <label for="serial">Serial del Medidor (Nuevo / Principal) *</label>
               <input type="text" id="serial" required placeholder="Ej: 712223GCE / 15400023" />
             </div>
 
@@ -576,7 +606,7 @@
             <div class="form-group">
               <label for="lectura">Lectura Actual (kWh) *</label>
               <input type="number" id="lectura" required min="0" step="0.01" placeholder="Ej: 00016" />
-              <span class="hint">Verifica los dígitos visibles en el display de la foto.</span>
+              <span class="hint">Verifica los dígitos visibles en el display.</span>
             </div>
 
             <div class="form-group">
@@ -594,6 +624,7 @@
               <label for="motivoFalla">Motivo de Avería / Daño *</label>
               <select id="motivoFalla">
                 <option value="Pantalla LCD ilegible / sin dígitos">Pantalla LCD ilegible / sin dígitos</option>
+                <option value="Pantalla oscura / quemada por sol">Pantalla oscura / quemada por sol</option>
                 <option value="Carcasa rota o quemada por sobrecarga">Carcasa rota o quemada por sobrecarga</option>
                 <option value="Bornera sulfatada o fundida">Bornera sulfatada o fundida</option>
                 <option value="Error interno de medición / no registra">Error interno de medición / no registra</option>
@@ -615,6 +646,74 @@
             <div class="form-group full">
               <label for="direccion">Dirección / Sector / Ruta</label>
               <input type="text" id="direccion" placeholder="Ej: Calle Bolívar, Tucupita - Ruta 03" />
+            </div>
+
+            <!-- SECCIÓN DE SUSTITUCIÓN DE MEDIDOR (RETIRO + INSTALACIÓN SIMULTÁNEA) -->
+            <div class="form-group full" id="substitutionSection" style="display:none;">
+              <div class="sub-box">
+                <label class="sub-toggle-row" for="isSubstitutionCheck">
+                  <input type="checkbox" id="isSubstitutionCheck" />
+                  <span>🔄 Es una Sustitución (Se retira medidor anterior en este mismo servicio)</span>
+                </label>
+                <div class="sub-fields" id="subFieldsContainer">
+                  <p style="font-size:0.78rem; color:#8d4004; margin-bottom:10px; line-height:1.4;">
+                    Registra aquí los datos del <b>medidor retirado</b>. Ambos medidores (el retirado y el nuevo instalado) quedarán vinculados y guardados en la <b>Bitácora</b> e <b>Inventario</b> automáticamente.
+                  </p>
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label for="retSerial">Serial del Medidor Retirado *</label>
+                      <div style="display:flex; gap:6px;">
+                        <input type="text" id="retSerial" placeholder="Ej: 15400023" />
+                        <button type="button" class="btn btn-outline btn-sm" id="btnScanRetSerial" title="Escanear código de barras del retirado">📷</button>
+                      </div>
+                      <span class="hint" id="retSerialFoundHint" style="color:var(--primary); font-weight:600;"></span>
+                    </div>
+
+                    <div class="form-group">
+                      <label for="retMarca">Marca Medidor Retirado *</label>
+                      <input type="text" id="retMarca" placeholder="JANZ, Elster, Genérgica..." />
+                    </div>
+
+                    <div class="form-group">
+                      <label for="retModelo">Modelo Medidor Retirado</label>
+                      <input type="text" id="retModelo" placeholder="Ej: D111R2" />
+                    </div>
+
+                    <div class="form-group">
+                      <label for="retLectura">Lectura Final al Retirar (kWh) *</label>
+                      <input type="number" id="retLectura" min="0" step="0.01" placeholder="Ej: 12450" />
+                    </div>
+
+                    <div class="form-group">
+                      <label for="retEstadoFinal">Condición / Estatus del Retirado *</label>
+                      <select id="retEstadoFinal">
+                        <option value="Averiado / Pantalla Dañada">Averiado / Pantalla Dañada</option>
+                        <option value="Desinstalado">Desinstalado (Operativo / Reutilizable)</option>
+                        <option value="Descartado en Depósito">Descartado en Depósito (Baja)</option>
+                      </select>
+                    </div>
+
+                    <div class="form-group">
+                      <label for="retMotivo">Motivo del Retiro *</label>
+                      <select id="retMotivo">
+                        <option value="Pantalla oscura / quemada">Pantalla oscura / quemada</option>
+                        <option value="Pantalla LCD ilegible / sin dígitos">Pantalla LCD ilegible / sin dígitos</option>
+                        <option value="Medidor dañado / no registra consumo">Medidor dañado / no registra consumo</option>
+                        <option value="Carcasa rota / quemada por sobrecarga">Carcasa rota / quemada por sobrecarga</option>
+                        <option value="Bornera sulfatada o fundida">Bornera sulfatada o fundida</option>
+                        <option value="Sellos violentados / intervención">Sellos violentados / intervención</option>
+                        <option value="Adecuación técnica / cambio de capacidad">Adecuación técnica / cambio de capacidad</option>
+                        <option value="Solicitud del suscriptor / reclamo comercial">Solicitud del suscriptor / reclamo comercial</option>
+                      </select>
+                    </div>
+
+                    <div class="form-group full">
+                      <label style="cursor:pointer;">📸 Foto opcional del medidor retirado</label>
+                      <input type="file" id="retPhotoInput" accept="image/*" capture="environment" style="font-size:0.8rem; padding:6px;" />
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div class="form-group full">
@@ -703,7 +802,7 @@
 
         <div class="filter-panel">
           <div class="filter-row">
-            <input type="search" id="logSearch" placeholder="Filtrar por serial, contrato, técnico..." />
+            <input type="search" id="logSearch" placeholder="Filtrar por serial, contrato, técnico, motivo..." />
             <select id="logStatusFilter">
               <option value="">Todos los movimientos</option>
               <option value="Disponible">Disponible</option>
@@ -796,7 +895,7 @@
     </button>
   </nav>
 
-  <!-- MODAL 1: IDENTIFICACIÓN DEL TÉCNICO (OBLIGATORIO AL INICIAR SIN PERFIL) -->
+  <!-- MODAL 1: IDENTIFICACIÓN DEL TÉCNICO -->
   <div class="modal-backdrop" id="techModal">
     <div class="modal">
       <div class="modal-header">
@@ -826,7 +925,7 @@
     </div>
   </div>
 
-  <!-- MODAL 2: FICHA Y CAMBIO DE ESTATUS -->
+  <!-- MODAL 2: FICHA, CAMBIO DE ESTATUS Y SUSTITUCIÓN -->
   <div class="modal-backdrop" id="detailModal">
     <div class="modal">
       <div class="modal-header">
@@ -910,8 +1009,10 @@
       const DB_VERSION = 1;
       let db = null;
       let currentPhotoDataUrl = '';
+      let currentRetiredPhotoDataUrl = '';
       let liveStream = null;
       let barcodeInterval = null;
+      let liveScanTargetField = 'serial'; // 'serial' o 'retSerial'
       let currentWaContext = 'inventory';
       let parsedExcelRows = [];
       let logSelectionMode = false;
@@ -1218,6 +1319,13 @@
         }
       }
 
+      async function handleRetiredPhotoUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        currentRetiredPhotoDataUrl = await compressImage(file, 900, 0.78);
+        showToast('Foto del medidor retirado adjuntada.');
+      }
+
       function parseMeterOCRText(rawText, barcodeAlreadyFound) {
         const upper = rawText.toUpperCase();
 
@@ -1266,14 +1374,25 @@
         }
       }
 
-      async function toggleLiveBarcode() {
+      async function startLiveBarcodeFor(targetFieldId) {
         if (!('BarcodeDetector' in window)) {
-          showToast('Tu dispositivo no soporta escaneo continuo en vivo. Usa "Foto / Galería + OCR".');
+          showToast('Tu dispositivo no soporta escaneo continuo en vivo. Escribe el serial o usa foto.');
           return;
         }
+        liveScanTargetField = targetFieldId;
         const wrap = document.getElementById('liveCameraWrap');
         const video = document.getElementById('liveVideo');
+        const bannerText = document.getElementById('liveBannerText');
+        bannerText.textContent = targetFieldId === 'retSerial'
+          ? 'Escaneando código de barras del MEDIDOR RETIRADO...'
+          : 'Apunta al código de barras del medidor...';
+
+        if (targetFieldId === 'retSerial') {
+          wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
         try {
+          if (liveStream) stopLiveBarcode();
           liveStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
           video.srcObject = liveStream;
           wrap.style.display = 'block';
@@ -1284,10 +1403,14 @@
               const codes = await detector.detect(video);
               if (codes.length > 0) {
                 const code = codes[0].rawValue.trim().toUpperCase();
-                document.getElementById('serial').value = code;
+                document.getElementById(liveScanTargetField).value = code;
                 stopLiveBarcode();
                 showToast(`Serial detectado: ${code}`);
-                await checkSerialExists();
+                if (liveScanTargetField === 'serial') {
+                  await checkSerialExists();
+                } else {
+                  await checkRetiredSerialExists();
+                }
               }
             }
           }, 400);
@@ -1329,7 +1452,7 @@
       }
 
       // =========================================================================
-      // 4. AUTORRELLENO COMPLETO DESDE INVENTARIO, VALIDACIONES Y GUARDADO
+      // 4. AUTORRELLENO COMPLETO, SUSTITUCIÓN SIMULTÁNEA Y VALIDACIONES
       // =========================================================================
       function validateContractInput(inputEl) {
         const val = inputEl.value.trim().toUpperCase();
@@ -1349,6 +1472,66 @@
       function onFormStatusChange() {
         const st = document.getElementById('estatus').value;
         document.getElementById('faultReasonGroup').style.display = (st === 'Averiado / Pantalla Dañada') ? 'flex' : 'none';
+        document.getElementById('substitutionSection').style.display = (st === 'Instalado') ? 'flex' : 'none';
+        if (st !== 'Instalado') {
+          document.getElementById('isSubstitutionCheck').checked = false;
+          document.getElementById('subFieldsContainer').style.display = 'none';
+        }
+      }
+
+      function onSubstitutionToggle() {
+        const checked = document.getElementById('isSubstitutionCheck').checked;
+        document.getElementById('subFieldsContainer').style.display = checked ? 'block' : 'none';
+        if (checked) {
+          autoSuggestInstalledMeterOnContract();
+        }
+      }
+
+      // Si el usuario ya escribió la Cuenta Contrato y marca "Sustitución", busca si hay un medidor instalado allí
+      async function autoSuggestInstalledMeterOnContract() {
+        const contract = document.getElementById('cuentaContrato').value.trim().toUpperCase();
+        if (!contract || document.getElementById('retSerial').value.trim()) return;
+        const allMeters = await dbGetAll('medidores');
+        const currentNewSerial = document.getElementById('serial').value.trim().toUpperCase();
+        const installedOnContract = allMeters.find(
+          m => m.cuenta_contrato === contract && m.estatus_actual === 'Instalado' && m.serial !== currentNewSerial
+        );
+        if (installedOnContract) {
+          document.getElementById('retSerial').value = installedOnContract.serial;
+          await checkRetiredSerialExists();
+        }
+      }
+
+      async function checkRetiredSerialExists() {
+        const retInput = document.getElementById('retSerial');
+        const retSerial = retInput.value.trim().toUpperCase();
+        retInput.value = retSerial;
+        const hintEl = document.getElementById('retSerialFoundHint');
+        if (!retSerial) {
+          hintEl.textContent = '';
+          return;
+        }
+        const existingRet = await dbGet('medidores', retSerial);
+        if (existingRet) {
+          document.getElementById('retMarca').value = existingRet.marca || '';
+          document.getElementById('retModelo').value = existingRet.modelo || '';
+          if (!document.getElementById('retLectura').value && existingRet.lectura_actual !== undefined) {
+            document.getElementById('retLectura').value = existingRet.lectura_actual;
+          }
+          if (!document.getElementById('cuentaContrato').value && existingRet.cuenta_contrato) {
+            document.getElementById('cuentaContrato').value = existingRet.cuenta_contrato;
+            validateContractInput(document.getElementById('cuentaContrato'));
+          }
+          if (!document.getElementById('suscriptor').value && existingRet.nombre_suscriptor) {
+            document.getElementById('suscriptor').value = existingRet.nombre_suscriptor;
+          }
+          if (!document.getElementById('direccion').value && existingRet.direccion) {
+            document.getElementById('direccion').value = existingRet.direccion;
+          }
+          hintEl.textContent = `✓ Encontrado en inventario (${existingRet.marca} • Últ. lectura: ${existingRet.lectura_actual} kWh)`;
+        } else {
+          hintEl.textContent = 'Nuevo en base local: se creará ficha del retirado automáticamente.';
+        }
       }
 
       async function checkSerialExists() {
@@ -1457,6 +1640,40 @@
         const direccion = document.getElementById('direccion').value.trim();
         let observaciones = document.getElementById('observaciones').value.trim();
 
+        const isSubstitution = (estatus === 'Instalado' && document.getElementById('isSubstitutionCheck').checked);
+        let retSerial = '';
+        let retMarca = '';
+        let retModelo = '';
+        let retLectura = 0;
+        let retEstadoFinal = '';
+        let retMotivo = '';
+
+        if (isSubstitution) {
+          retSerial = document.getElementById('retSerial').value.trim().toUpperCase();
+          retMarca = document.getElementById('retMarca').value.trim();
+          retModelo = document.getElementById('retModelo').value.trim();
+          retLectura = parseFloat(document.getElementById('retLectura').value);
+          retEstadoFinal = document.getElementById('retEstadoFinal').value;
+          retMotivo = document.getElementById('retMotivo').value;
+
+          if (!retSerial) {
+            alert('Debes ingresar el Serial del Medidor Retirado en el proceso de sustitución.');
+            return;
+          }
+          if (retSerial === serial) {
+            alert('El serial del medidor retirado no puede ser igual al serial del medidor nuevo instalado.');
+            return;
+          }
+          if (!retMarca) {
+            alert('Debes ingresar la Marca del Medidor Retirado.');
+            return;
+          }
+          if (isNaN(retLectura) || retLectura < 0) {
+            alert('Debes ingresar la Lectura Final (kWh) del Medidor Retirado.');
+            return;
+          }
+        }
+
         if (estatus === 'Averiado / Pantalla Dañada') {
           const motivo = document.getElementById('motivoFalla').value;
           observaciones = `[FALLA: ${motivo}] ${observaciones}`.trim();
@@ -1477,6 +1694,54 @@
         }
 
         const nowISO = new Date().toISOString();
+        const techLabel = getTechLabel();
+
+        // 1. Si es sustitución, procesar primero el MEDIDOR RETIRADO en inventario y bitácora
+        if (isSubstitution) {
+          const existingRet = await dbGet('medidores', retSerial);
+          const retObs = `[SUSTITUCIÓN - RETIRADO POR INSTALACIÓN DE ${serial} | MOTIVO: ${retMotivo}] ${observaciones}`.trim();
+
+          const retiredMeterObj = {
+            serial: retSerial,
+            marca: retMarca || (existingRet ? existingRet.marca : 'Genérica'),
+            modelo: retModelo || (existingRet ? existingRet.modelo : ''),
+            fases: existingRet ? existingRet.fases : fases,
+            voltaje: existingRet ? existingRet.voltaje : voltaje,
+            amperaje: existingRet ? existingRet.amperaje : amperaje,
+            constante: existingRet ? existingRet.constante : '',
+            homologacion: existingRet ? existingRet.homologacion : '',
+            lectura_actual: retLectura,
+            estatus_actual: retEstadoFinal,
+            cuenta_contrato: '',
+            nombre_suscriptor: '',
+            direccion: direccion || (existingRet ? existingRet.direccion : ''),
+            observaciones: retObs,
+            foto_principal: currentRetiredPhotoDataUrl || (existingRet ? existingRet.foto_principal : ''),
+            ultima_actualizacion: nowISO
+          };
+
+          await dbPut('medidores', retiredMeterObj);
+
+          await dbAdd('historial_estatus', {
+            serial_medidor: retSerial,
+            estatus_anterior: existingRet ? existingRet.estatus_actual : 'Instalado (En Servicio)',
+            estatus_nuevo: retEstadoFinal,
+            lectura_momento: retLectura,
+            cuenta_contrato_asociada: cuentaContrato,
+            usuario_suscriptor: suscriptor,
+            fecha_hora_iso: nowISO,
+            fecha_hora_texto: formatDateTime(nowISO),
+            tecnico_responsable: techLabel,
+            evidencia_foto: currentRetiredPhotoDataUrl || '',
+            observaciones: retObs
+          });
+        }
+
+        // 2. Guardar MEDIDOR NUEVO / PRINCIPAL en inventario y bitácora
+        const finalNewObs = isSubstitution
+          ? `[SUSTITUCIÓN - REEMPLAZA AL MEDIDOR ${retSerial} (${retMotivo})] ${observaciones}`.trim()
+          : observaciones;
+
         const meterObj = {
           serial,
           marca,
@@ -1491,7 +1756,7 @@
           cuenta_contrato: cuentaContrato,
           nombre_suscriptor: suscriptor,
           direccion,
-          observaciones,
+          observaciones: finalNewObs,
           foto_principal: currentPhotoDataUrl || (existing ? existing.foto_principal : ''),
           ultima_actualizacion: nowISO
         };
@@ -1507,12 +1772,16 @@
           usuario_suscriptor: suscriptor || prevSub,
           fecha_hora_iso: nowISO,
           fecha_hora_texto: formatDateTime(nowISO),
-          tecnico_responsable: getTechLabel(),
+          tecnico_responsable: techLabel,
           evidencia_foto: currentPhotoDataUrl || '',
-          observaciones
+          observaciones: finalNewObs
         });
 
-        showToast(`Medidor ${serial} guardado como ${estatus}.`);
+        showToast(
+          isSubstitution
+            ? `Sustitución registrada: Instalado ${serial} y retirado ${retSerial} en bitácora.`
+            : `Medidor ${serial} guardado como ${estatus}.`
+        );
         resetScanForm();
         await refreshAllViews();
       }
@@ -1523,14 +1792,18 @@
         document.getElementById('ocrStatus').style.display = 'none';
         document.getElementById('existingMeterAlert').style.display = 'none';
         document.getElementById('faultReasonGroup').style.display = 'none';
+        document.getElementById('substitutionSection').style.display = 'none';
+        document.getElementById('subFieldsContainer').style.display = 'none';
+        document.getElementById('retSerialFoundHint').textContent = '';
         document.getElementById('contractError').style.display = 'none';
         document.getElementById('cuentaContrato').classList.remove('invalid');
         currentPhotoDataUrl = '';
+        currentRetiredPhotoDataUrl = '';
         stopLiveBarcode();
       }
 
       // =========================================================================
-      // 5. FILTROS POR FECHA, INVENTARIO, BITÁCORA Y ELIMINACIÓN INDIVIDUAL DE CAMBIOS DE ESTATUS
+      // 5. FILTROS POR FECHA, INVENTARIO, BITÁCORA Y ELIMINACIÓN DE MOVIMIENTOS
       // =========================================================================
       function applyDatePreset(prefix) {
         const preset = document.getElementById(`${prefix}DatePreset`).value;
@@ -1589,7 +1862,7 @@
             if (st && m.estatus_actual !== st) return false;
             if (!isWithinDateRange(m.ultima_actualizacion, from, to)) return false;
             if (q) {
-              const hay = `${m.serial} ${m.marca} ${m.modelo} ${m.cuenta_contrato} ${m.nombre_suscriptor} ${m.direccion}`.toLowerCase();
+              const hay = `${m.serial} ${m.marca} ${m.modelo} ${m.cuenta_contrato} ${m.nombre_suscriptor} ${m.direccion} ${m.observaciones}`.toLowerCase();
               if (!hay.includes(q)) return false;
             }
             return true;
@@ -1673,12 +1946,16 @@
 
         listEl.innerHTML = logs.map(l => {
           const checked = selectedLogIds.has(l.id_evento) ? 'checked' : '';
+          const isSubEvent = (l.observaciones || '').includes('[SUSTITUCIÓN');
           return `
-            <div class="log-card">
+            <div class="log-card" style="${isSubEvent ? 'border-left-color:#e65100;' : ''}">
               ${logSelectionMode ? `<input type="checkbox" class="log-check" data-log-check="${l.id_evento}" ${checked} />` : ''}
               <div style="flex:1; min-width:0;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
-                  <strong>Medidor: ${l.serial_medidor}</strong>
+                  <div>
+                    <strong>Medidor: ${l.serial_medidor}</strong>
+                    ${isSubEvent ? '<span class="badge st-desinstalado" style="margin-left:4px;">🔄 Sustitución</span>' : ''}
+                  </div>
                   <div style="display:flex; align-items:center; gap:6px;">
                     <span style="font-size:0.75rem; color:var(--text-muted);">${l.fecha_hora_texto}</span>
                     <button type="button" class="btn btn-danger-ghost btn-xs" data-del-log="${l.id_evento}" data-del-serial="${l.serial_medidor}" title="Eliminar este movimiento de estatus">🗑️ Borrar</button>
@@ -1699,7 +1976,6 @@
         }).join('');
       }
 
-      // Sincroniza automáticamente el estatus y lectura actual del medidor tras borrar un evento de su historial
       async function syncMeterAfterLogDeletion(serial) {
         const meter = await dbGet('medidores', serial);
         if (!meter) return;
@@ -1786,7 +2062,7 @@
       }
 
       // =========================================================================
-      // 6. FICHA DETALLADA, CAMBIO RÁPIDO DE ESTATUS Y LÍNEA DE TIEMPO
+      // 6. FICHA DETALLADA, CAMBIO DE ESTATUS Y SUSTITUCIÓN DESDE INVENTARIO
       // =========================================================================
       async function openMeterDetailModal(serial) {
         const meter = await dbGet('medidores', serial);
@@ -1836,6 +2112,53 @@
                   <label>Suscriptor</label>
                   <input type="text" id="modalNewSub" value="${meter.nombre_suscriptor || ''}" placeholder="Nombre / Razón Social" />
                 </div>
+
+                <!-- Sustitución en Modal cuando pasa a Instalado -->
+                <div class="form-group full" id="modalSubBoxWrap" style="display:none;">
+                  <div class="sub-box">
+                    <label class="sub-toggle-row" for="modalIsSubCheck">
+                      <input type="checkbox" id="modalIsSubCheck" />
+                      <span>🔄 Sustitución: Retirar medidor anterior de este servicio</span>
+                    </label>
+                    <div class="sub-fields" id="modalSubFields">
+                      <div class="form-grid">
+                        <div class="form-group">
+                          <label>Serial Medidor Retirado *</label>
+                          <input type="text" id="modalRetSerial" placeholder="Ej: 15400023" />
+                        </div>
+                        <div class="form-group">
+                          <label>Marca Retirado *</label>
+                          <input type="text" id="modalRetMarca" placeholder="JANZ, Elster..." />
+                        </div>
+                        <div class="form-group">
+                          <label>Lectura Final Retirado (kWh) *</label>
+                          <input type="number" id="modalRetLectura" min="0" step="0.01" placeholder="0" />
+                        </div>
+                        <div class="form-group">
+                          <label>Estatus del Retirado *</label>
+                          <select id="modalRetStatus">
+                            <option value="Averiado / Pantalla Dañada">Averiado / Pantalla Dañada</option>
+                            <option value="Desinstalado">Desinstalado (Operativo)</option>
+                            <option value="Descartado en Depósito">Descartado en Depósito</option>
+                          </select>
+                        </div>
+                        <div class="form-group full">
+                          <label>Motivo de Retiro *</label>
+                          <select id="modalRetMotivo">
+                            <option value="Pantalla oscura / quemada">Pantalla oscura / quemada</option>
+                            <option value="Pantalla LCD ilegible / sin dígitos">Pantalla LCD ilegible / sin dígitos</option>
+                            <option value="Medidor dañado / no registra consumo">Medidor dañado / no registra consumo</option>
+                            <option value="Carcasa rota / quemada por sobrecarga">Carcasa rota / quemada por sobrecarga</option>
+                            <option value="Bornera sulfatada o fundida">Bornera sulfatada o fundida</option>
+                            <option value="Sellos violentados / intervención">Sellos violentados / intervención</option>
+                            <option value="Adecuación técnica / cambio de capacidad">Adecuación técnica / cambio de capacidad</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 <div class="form-group full">
                   <label>Observaciones / Motivo</label>
                   <input type="text" id="modalNewObs" placeholder="Ej: Reinstalación en nuevo servicio / Pantalla sin dígitos..." />
@@ -1877,6 +2200,18 @@
         document.getElementById('detailModal').classList.add('open');
         if (!isDiscarded) {
           document.getElementById('modalNewStatus').addEventListener('change', toggleModalContractFields);
+          document.getElementById('modalIsSubCheck').addEventListener('change', (e) => {
+            document.getElementById('modalSubFields').style.display = e.target.checked ? 'block' : 'none';
+          });
+          document.getElementById('modalRetSerial').addEventListener('input', async (e) => {
+            const s = e.target.value.trim().toUpperCase();
+            e.target.value = s;
+            const found = await dbGet('medidores', s);
+            if (found) {
+              document.getElementById('modalRetMarca').value = found.marca || '';
+              document.getElementById('modalRetLectura').value = found.lectura_actual || 0;
+            }
+          });
           document.getElementById('btnSubmitModalStatus').addEventListener('click', () => submitModalStatusChange(meter.serial));
           toggleModalContractFields();
         }
@@ -1888,6 +2223,11 @@
         const show = (stEl.value === 'Instalado');
         document.getElementById('modalContractWrap').style.display = show ? 'flex' : 'none';
         document.getElementById('modalSubWrap').style.display = show ? 'flex' : 'none';
+        document.getElementById('modalSubBoxWrap').style.display = show ? 'flex' : 'none';
+        if (!show) {
+          document.getElementById('modalIsSubCheck').checked = false;
+          document.getElementById('modalSubFields').style.display = 'none';
+        }
       }
 
       async function submitModalStatusChange(serial) {
@@ -1896,7 +2236,7 @@
         const newReading = parseFloat(document.getElementById('modalNewReading').value);
         let newContract = document.getElementById('modalNewContract').value.trim().toUpperCase();
         let newSub = document.getElementById('modalNewSub').value.trim();
-        const newObs = document.getElementById('modalNewObs').value.trim();
+        let newObs = document.getElementById('modalNewObs').value.trim();
 
         if (newContract && !/^(10000\d{7}|K\d{10}\.\d)$/.test(newContract)) {
           alert('Formato de Cuenta Contrato inválido. Use 10000XXXXXXX o KXXXXXXXXXX.X');
@@ -1909,6 +2249,26 @@
           return;
         }
 
+        const isModalSub = (newStatus === 'Instalado' && document.getElementById('modalIsSubCheck').checked);
+        let retSerial = '';
+        let retMarca = '';
+        let retLectura = 0;
+        let retStatus = '';
+        let retMotivo = '';
+
+        if (isModalSub) {
+          retSerial = document.getElementById('modalRetSerial').value.trim().toUpperCase();
+          retMarca = document.getElementById('modalRetMarca').value.trim();
+          retLectura = parseFloat(document.getElementById('modalRetLectura').value);
+          retStatus = document.getElementById('modalRetStatus').value;
+          retMotivo = document.getElementById('modalRetMotivo').value;
+
+          if (!retSerial || retSerial === serial || !retMarca || isNaN(retLectura)) {
+            alert('Completa serial (distinto al instalado), marca y lectura final del medidor retirado.');
+            return;
+          }
+        }
+
         const oldStatus = existing.estatus_actual;
         const prevContract = existing.cuenta_contrato || '';
         const prevSub = existing.nombre_suscriptor || '';
@@ -1918,6 +2278,47 @@
         }
 
         const nowISO = new Date().toISOString();
+        const techLabel = getTechLabel();
+
+        if (isModalSub) {
+          const existingRet = await dbGet('medidores', retSerial);
+          const retObs = `[SUSTITUCIÓN - RETIRADO POR INSTALACIÓN DE ${serial} | MOTIVO: ${retMotivo}] ${newObs}`.trim();
+          await dbPut('medidores', {
+            serial: retSerial,
+            marca: retMarca || (existingRet ? existingRet.marca : 'Genérica'),
+            modelo: existingRet ? existingRet.modelo : '',
+            fases: existingRet ? existingRet.fases : existing.fases,
+            voltaje: existingRet ? existingRet.voltaje : existing.voltaje,
+            amperaje: existingRet ? existingRet.amperaje : existing.amperaje,
+            constante: existingRet ? existingRet.constante : '',
+            homologacion: existingRet ? existingRet.homologacion : '',
+            lectura_actual: retLectura,
+            estatus_actual: retStatus,
+            cuenta_contrato: '',
+            nombre_suscriptor: '',
+            direccion: existing.direccion || (existingRet ? existingRet.direccion : ''),
+            observaciones: retObs,
+            foto_principal: existingRet ? existingRet.foto_principal : '',
+            ultima_actualizacion: nowISO
+          });
+
+          await dbAdd('historial_estatus', {
+            serial_medidor: retSerial,
+            estatus_anterior: existingRet ? existingRet.estatus_actual : 'Instalado (En Servicio)',
+            estatus_nuevo: retStatus,
+            lectura_momento: retLectura,
+            cuenta_contrato_asociada: newContract,
+            usuario_suscriptor: newSub,
+            fecha_hora_iso: nowISO,
+            fecha_hora_texto: formatDateTime(nowISO),
+            tecnico_responsable: techLabel,
+            evidencia_foto: '',
+            observaciones: retObs
+          });
+
+          newObs = `[SUSTITUCIÓN - REEMPLAZA AL MEDIDOR ${retSerial} (${retMotivo})] ${newObs}`.trim();
+        }
+
         existing.estatus_actual = newStatus;
         existing.lectura_actual = newReading;
         existing.cuenta_contrato = newContract;
@@ -1935,13 +2336,13 @@
           usuario_suscriptor: newSub || prevSub,
           fecha_hora_iso: nowISO,
           fecha_hora_texto: formatDateTime(nowISO),
-          tecnico_responsable: getTechLabel(),
+          tecnico_responsable: techLabel,
           evidencia_foto: '',
           observaciones: newObs
         });
 
         closeModal('detailModal');
-        showToast(`Estatus actualizado a ${newStatus}.`);
+        showToast(isModalSub ? `Sustitución guardada (${serial} instalado / ${retSerial} retirado).` : `Estatus actualizado a ${newStatus}.`);
         await refreshAllViews();
       }
 
@@ -2159,11 +2560,11 @@
 
       async function getInventoryCSVData() {
         const items = await getFilteredInventory();
-        const headers = ['Serial', 'Marca', 'Modelo', 'Fases', 'Voltaje', 'Amperaje', 'Lectura_kWh', 'Estatus', 'Cuenta_Contrato', 'Suscriptor', 'Direccion', 'Ultima_Actualizacion'];
+        const headers = ['Serial', 'Marca', 'Modelo', 'Fases', 'Voltaje', 'Amperaje', 'Lectura_kWh', 'Estatus', 'Cuenta_Contrato', 'Suscriptor', 'Direccion', 'Observaciones', 'Ultima_Actualizacion'];
         const rows = items.map(m => [
           m.serial, m.marca, m.modelo, m.fases, m.voltaje, m.amperaje,
           m.lectura_actual, m.estatus_actual, m.cuenta_contrato, m.nombre_suscriptor,
-          m.direccion, formatDateTime(m.ultima_actualizacion)
+          m.direccion, m.observaciones, formatDateTime(m.ultima_actualizacion)
         ]);
         return { csv: buildCSVString(headers, rows), count: items.length, items };
       }
@@ -2227,6 +2628,7 @@
           logs.slice(0, 35).forEach((l, i) => {
             msg += `${i + 1}. [${l.fecha_hora_texto}] *${l.serial_medidor}*: ${l.estatus_anterior} → *${l.estatus_nuevo}* (${l.lectura_momento} kWh)`;
             if (l.cuenta_contrato_asociada) msg += ` | CC: ${l.cuenta_contrato_asociada}`;
+            if (l.observaciones) msg += ` | ${l.observaciones}`;
             msg += '\n';
           });
           if (logs.length > 35) msg += `... y ${logs.length - 35} eventos más.\n`;
@@ -2413,12 +2815,21 @@
 
         document.getElementById('btnResetForm').addEventListener('click', resetScanForm);
         document.getElementById('meterPhotoInput').addEventListener('change', handlePhotoUpload);
-        document.getElementById('btnToggleLive').addEventListener('click', toggleLiveBarcode);
+        document.getElementById('btnToggleLive').addEventListener('click', () => startLiveBarcodeFor('serial'));
+        document.getElementById('btnScanRetSerial').addEventListener('click', () => startLiveBarcodeFor('retSerial'));
         document.getElementById('btnStopLive').addEventListener('click', stopLiveBarcode);
 
         document.getElementById('serial').addEventListener('input', checkSerialExists);
+        document.getElementById('retSerial').addEventListener('input', checkRetiredSerialExists);
+        document.getElementById('retPhotoInput').addEventListener('change', handleRetiredPhotoUpload);
         document.getElementById('estatus').addEventListener('change', onFormStatusChange);
-        document.getElementById('cuentaContrato').addEventListener('input', function () { validateContractInput(this); });
+        document.getElementById('isSubstitutionCheck').addEventListener('change', onSubstitutionToggle);
+        document.getElementById('cuentaContrato').addEventListener('input', function () {
+          validateContractInput(this);
+          if (document.getElementById('isSubstitutionCheck').checked) {
+            autoSuggestInstalledMeterOnContract();
+          }
+        });
         document.getElementById('meterForm').addEventListener('submit', saveMeterRecord);
 
         // Inventario
@@ -2443,7 +2854,7 @@
           if (btn) openMeterDetailModal(btn.getAttribute('data-open-meter'));
         });
 
-        // Bitácora Global y Eliminación Individual / Selectiva de Cambios de Estatus
+        // Bitácora Global
         document.getElementById('logSearch').addEventListener('input', renderGlobalLogs);
         document.getElementById('logStatusFilter').addEventListener('change', renderGlobalLogs);
         document.getElementById('logDatePreset').addEventListener('change', () => applyDatePreset('log'));
@@ -2484,7 +2895,6 @@
           }
         });
 
-        // Eliminación individual de cambios de estatus dentro de la ficha del medidor
         document.getElementById('detailModalBody').addEventListener('click', (e) => {
           const tlDelBtn = e.target.closest('[data-tl-del-log]');
           if (tlDelBtn) {

@@ -1,6 +1,6 @@
 {
   "name": "medidores-iam-corpoelec",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Sistema de Gestión, Trazabilidad y Auditoría de Medidores IAM - CORPOELEC Tucupita",
   "main": "www/index.html",
   "scripts": {
